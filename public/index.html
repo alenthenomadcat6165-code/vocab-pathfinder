@@ -33,13 +33,12 @@
         <article class="panel progress-panel">
           <div class="panel-heading"><div><p class="eyebrow">Your progress</p><h2>Learning map</h2></div><span class="quiet-icon material-symbols-rounded" aria-hidden="true">north_east</span></div>
           <div class="progress-overview">
-            <div class="progress-pie" id="overall-progress-pie" role="img" aria-label="Average activity score 0 percent"><span id="overall-progress-percent">0%</span></div>
-            <div><strong class="progress-average-label">Average activity score</strong><p class="muted">Your average across reading, vocabulary, and tests.</p></div>
+            <div class="progress-chart-stack"><strong class="progress-average-label">Average activity score</strong><div class="progress-pie" id="overall-progress-pie" role="img" aria-label="Average activity score 0 percent"></div><span class="chart-percent" id="overall-progress-percent">0%</span></div>
           </div>
           <div class="mini-pies" aria-label="Activity scores">
-            <div class="mini-pie-item"><div class="mini-pie" id="reading-progress-pie"><span id="reading-progress-percent">—</span></div><span>Reading</span></div>
-            <div class="mini-pie-item"><div class="mini-pie" id="vocab-progress-pie"><span id="vocab-progress-percent">—</span></div><span>Vocabulary</span></div>
-            <div class="mini-pie-item"><div class="mini-pie" id="test-progress-pie"><span id="test-progress-percent">—</span></div><span>Tests</span></div>
+            <div class="mini-pie-item"><span>Reading</span><div class="mini-pie" id="reading-progress-pie"></div><span class="chart-percent" id="reading-progress-percent">—</span></div>
+            <div class="mini-pie-item"><span>Vocabulary</span><div class="mini-pie" id="vocab-progress-pie"></div><span class="chart-percent" id="vocab-progress-percent">—</span></div>
+            <div class="mini-pie-item"><span>Tests</span><div class="mini-pie" id="test-progress-pie"></div><span class="chart-percent" id="test-progress-percent">—</span></div>
           </div>
           <div class="level-card"><span>Current level</span><strong id="current-level">Not measured yet</strong><small id="session-count">0 learning sessions</small></div>
           <div class="skill-list"><div><span>Vocabulary</span><b id="vocab-score">Not started</b></div><div><span>Reading</span><b id="reading-score">Not started</b></div><div><span>Assessment</span><b id="path-score">Not assessed</b></div></div>

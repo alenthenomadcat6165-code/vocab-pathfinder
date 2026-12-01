@@ -270,7 +270,17 @@ async function sendMessage(message) {
 }
 
 function addBubble(kind, text) { const log = $('#chat-log'); if (!log) return; const bubble = document.createElement('div'); bubble.className = `bubble ${kind}`; bubble.textContent = text; log.appendChild(bubble); log.scrollTop = log.scrollHeight; }
-function sendChat(event) { event.preventDefault(); const input = $('#chat-input'); const message = input.value.trim(); if (!message) return; input.value = ''; sendMessage(message); }
+function sendChat(event) { event.preventDefault(); const input = $('#chat-input'); const message = input.value.trim(); if (!message) return; input.value = ''; if (/\bdingus\s+is\s+(?:a\s+)?cat\b/i.test(message)) return showDingusCatPage(); sendMessage(message); }
+
+function showDingusCatPage() {
+  document.body.classList.remove('secret-mode');
+  document.querySelectorAll('.top-tab').forEach((button) => button.classList.remove('active'));
+  $('#home-content').classList.add('hidden');
+  openWorkspace('Special page', 'Dingus is a cat');
+  $('#question-count').textContent = 'Found';
+  $('#workspace-content').innerHTML = `<div class="result secret-page"><h3>Dingus is a cat</h3><p>I will find cat GIFs for it later.</p><button class="primary" id="dingus-home">Return to Home ${icon('home')}</button></div>`;
+  $('#dingus-home').addEventListener('click', () => showPage('home'));
+}
 
 function showVocabularyPage() {
   openWorkspace('Vocabulary', 'Word path');
@@ -652,6 +662,14 @@ function setupPetBall() {
     return Math.hypot(point.x - (segment.x1 + amount * dx), point.y - (segment.y1 + amount * dy));
   }
 
+  function closestPointOnSegment(point, segment) {
+    const dx = segment.x2 - segment.x1;
+    const dy = segment.y2 - segment.y1;
+    const lengthSquared = dx * dx + dy * dy || 1;
+    const amount = Math.max(0, Math.min(1, ((point.x - segment.x1) * dx + (point.y - segment.y1) * dy) / lengthSquared));
+    return { x: segment.x1 + amount * dx, y: segment.y1 + amount * dy };
+  }
+
   function orientation(a, b, c) { return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x); }
   function segmentsIntersect(a, b, c, d) {
     const first = orientation(a, b, c);
@@ -700,34 +718,36 @@ function setupPetBall() {
       const radius = ball.offsetWidth / 2;
       const center = { x: nextX + radius, y: nextY + radius };
       const previousCenter = { x: currentX + radius, y: currentY + radius };
+      let collision = null;
       lines.forEach((line) => {
-        const dx = line.x2 - line.x1;
-        const dy = line.y2 - line.y1;
-        const lineLength = Math.hypot(dx, dy) || 1;
-        const tangentX = dx / lineLength;
-        const tangentY = dy / lineLength;
-        let normalX = -dy / lineLength;
-        let normalY = dx / lineLength;
-        if ((center.x - line.x1) * normalX + (center.y - line.y1) * normalY < 0) { normalX *= -1; normalY *= -1; }
-        const touches = movingPathTouchesLine(previousCenter, center, line, radius + 4);
-        if (touches) {
-          const gravityAlongRamp = 0.45 * tangentY;
-          velocityX += tangentX * gravityAlongRamp;
-          velocityY += tangentY * gravityAlongRamp;
-          const towardLine = velocityX * normalX + velocityY * normalY;
-          if (towardLine < 0) {
-            velocityX -= 2 * towardLine * normalX;
-            velocityY -= 2 * towardLine * normalY;
-            const normalVelocity = velocityX * normalX + velocityY * normalY;
-            velocityX -= normalVelocity * normalX * 0.45;
-            velocityY -= normalVelocity * normalY * 0.45;
-            velocityX *= 0.995;
-            velocityY *= 0.995;
-            nextX += normalX * (radius + 5);
-            nextY += normalY * (radius + 5);
-          }
-        }
+        const closest = closestPointOnSegment(center, line);
+        const offsetX = center.x - closest.x;
+        const offsetY = center.y - closest.y;
+        const distance = Math.hypot(offsetX, offsetY);
+        const lineLength = Math.hypot(line.x2 - line.x1, line.y2 - line.y1) || 1;
+        const tangentX = (line.x2 - line.x1) / lineLength;
+        const tangentY = (line.y2 - line.y1) / lineLength;
+        let normalX = distance > 0.001 ? offsetX / distance : -tangentY;
+        let normalY = distance > 0.001 ? offsetY / distance : tangentX;
+        if ((previousCenter.x - line.x1) * normalX + (previousCenter.y - line.y1) * normalY < 0) { normalX *= -1; normalY *= -1; }
+        const touches = distance <= radius + 2 || movingPathTouchesLine(previousCenter, center, line, radius + 2);
+        if (touches && (!collision || distance < collision.distance)) collision = { closest, distance, normalX, normalY, tangentX, tangentY };
       });
+      if (collision) {
+        // A drawn line is a floor, not a trampoline. Put the ball just above
+        // the surface and remove all velocity into the line so it can settle.
+        nextX = collision.closest.x + collision.normalX * (radius + 1) - radius;
+        nextY = collision.closest.y + collision.normalY * (radius + 1) - radius;
+        const towardLine = velocityX * collision.normalX + velocityY * collision.normalY;
+        if (towardLine < 0) {
+          velocityX -= towardLine * collision.normalX;
+          velocityY -= towardLine * collision.normalY;
+        }
+        const tangentVelocity = velocityX * collision.tangentX + velocityY * collision.tangentY;
+        velocityX = collision.tangentX * tangentVelocity * 0.985;
+        velocityY = collision.tangentY * tangentVelocity * 0.985;
+        if (Math.abs(tangentVelocity) < 0.15) { velocityX = 0; velocityY = 0; }
+      }
       setPosition(nextX, nextY);
       velocityX *= 0.985;
       velocityY = velocityY * 0.985 + 0.45;

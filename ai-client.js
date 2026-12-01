@@ -73,6 +73,11 @@ async function callOpenAI(apiKey, message, context, history, formatJson) {
   });
   if (!response.ok) {
     if (response.status === 401) throw keygenError('OpenAI rejected the AI key.', 'The key will be refreshed from MindDo once, then try your request again.', 'OPENAI_KEY_INVALID');
+    const errorData = await response.json().catch(() => ({}));
+    const providerError = errorData?.error || {};
+    if (response.status === 429 && (providerError.code === 'credit_balance_exhausted' || providerError.code === 'insufficient_quota' || providerError.type === 'insufficient_quota')) {
+      throw keygenError('Your OpenAI account has no API credits remaining.', 'Add API credits at https://platform.openai.com/settings/organization/billing/overview, then restart the server.', 'OPENAI_QUOTA_EXCEEDED');
+    }
     throw keygenError('The online AI could not answer right now.', 'Try again in a moment and check the server logs if it continues.', 'OPENAI_ERROR');
   }
   const data = await response.json();

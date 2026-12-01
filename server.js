@@ -70,7 +70,7 @@ const server = http.createServer(async (req, res) => {
       const answer = await askAI(body.message, String(body.context || ''), body.history || []);
       return sendJson(res, 200, { answer });
     } catch (error) {
-      const status = error.code?.startsWith('KEYGEN_') || error.code === 'OPENAI_KEY_INVALID' ? 503 : 500;
+      const status = error.code === 'OPENAI_QUOTA_EXCEEDED' ? 429 : (error.code?.startsWith('KEYGEN_') || error.code === 'OPENAI_KEY_INVALID' ? 503 : 500);
       return sendError(res, status, error, 'The learning guide could not answer.');
     }
   }
@@ -82,7 +82,7 @@ const server = http.createServer(async (req, res) => {
       const practice = await createPractice({ level: String(body.level), type: String(body.type), weakSkills: body.weakSkills || {} });
       return sendJson(res, 200, practice);
     } catch (error) {
-      const status = error.code?.startsWith('KEYGEN_') || error.code === 'OPENAI_KEY_INVALID' ? 503 : 500;
+      const status = error.code === 'OPENAI_QUOTA_EXCEEDED' ? 429 : (error.code?.startsWith('KEYGEN_') || error.code === 'OPENAI_KEY_INVALID' ? 503 : 500);
       return sendError(res, status, error, 'The AI could not create practice.');
     }
   }
