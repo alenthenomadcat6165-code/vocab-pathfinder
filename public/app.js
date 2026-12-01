@@ -124,11 +124,32 @@ function normalizePracticeQuestions(data) {
 
 function renderProgress() {
   const progress = window.progressStore.loadProgress();
+  const readingScore = Number.isFinite(progress.readingScore) ? progress.readingScore : null;
+  const vocabularyScore = Number.isFinite(progress.vocabularyScore) ? progress.vocabularyScore : null;
+  const testScores = Array.isArray(progress.testScores) ? progress.testScores : [];
+  const testScore = testScores.length ? Math.round(testScores.reduce((total, item) => total + Number(item.score || 0), 0) / testScores.length) : (Number.isFinite(progress.assessmentScore) ? progress.assessmentScore : null);
+  const activityScores = [readingScore, vocabularyScore, testScore].filter((score) => score !== null);
+  const average = activityScores.length ? Math.round(activityScores.reduce((total, score) => total + score, 0) / activityScores.length) : 0;
+  setProgressPie('overall-progress-pie', 'overall-progress-percent', average, `Average activity score ${average} percent`);
+  setProgressPie('reading-progress-pie', 'reading-progress-percent', readingScore, 'Reading score');
+  setProgressPie('vocab-progress-pie', 'vocab-progress-percent', vocabularyScore, 'Vocabulary score');
+  setProgressPie('test-progress-pie', 'test-progress-percent', testScore, 'Test score');
   $('#current-level').textContent = progress.latestLevel;
   $('#session-count').textContent = `${progress.sessions} learning session${progress.sessions === 1 ? '' : 's'}`;
   $('#vocab-score').textContent = progress.vocabularyScore == null ? 'Not started' : `${progress.vocabularyScore}%`;
   $('#reading-score').textContent = progress.readingScore == null ? 'Not started' : `${progress.readingScore}%`;
   $('#path-score').textContent = progress.latestLevel === 'Not measured yet' ? 'Not assessed' : 'Available';
+}
+
+function setProgressPie(pieId, labelId, score, ariaLabel) {
+  const pie = $(`#${pieId}`);
+  const label = $(`#${labelId}`);
+  if (!pie || !label) return;
+  const hasScore = Number.isFinite(score);
+  const value = hasScore ? Math.max(0, Math.min(100, Math.round(score))) : 0;
+  pie.style.setProperty('--pie-value', `${value}%`);
+  pie.setAttribute('aria-label', hasScore ? `${ariaLabel}: ${value} percent` : `${ariaLabel}: not started`);
+  label.textContent = hasScore ? `${value}%` : '—';
 }
 
 async function refreshStatus() {
@@ -331,11 +352,20 @@ function finishVocabularyActivity() {
   const progress = window.progressStore.loadProgress();
   const correctAnswers = state.vocabAnswers.reduce((total, answer, index) => total + (answer === state.vocabQuestions[index].answer ? 1 : 0), 0);
   const score = Math.round((correctAnswers / state.vocabQuestions.length) * 100);
-  window.progressStore.saveProgress({ vocabularyScore: score, vocabUnlocked: Math.max(progress.vocabUnlocked || 1, state.vocabNodeIndex + 2), currentVocabLesson: state.vocabLessonIndex, currentVocabQuestion: state.vocabQuestions.length, sessions: progress.sessions + 1 });
+  const testScores = state.vocabIsCheckpoint ? [...(progress.testScores || []), makeTestRecord(score, 'End-of-unit vocabulary test')] : (progress.testScores || []);
+  const mistakes = state.vocabQuestions.map((question, index) => state.vocabAnswers[index] !== question.answer ? { type: 'Vocabulary', question: question.prompt, wrong: question.choices[state.vocabAnswers[index]] || 'No answer', right: question.choices[question.answer] } : null).filter(Boolean);
+  window.progressStore.saveProgress({ vocabularyScore: score, vocabUnlocked: Math.max(progress.vocabUnlocked || 1, state.vocabNodeIndex + 2), currentVocabLesson: state.vocabLessonIndex, currentVocabQuestion: state.vocabQuestions.length, sessions: progress.sessions + 1, testScores, mistakes: [...(progress.mistakes || []), ...mistakes].slice(-40) });
   openWorkspace(state.vocabIsCheckpoint ? 'Vocabulary checkpoint' : 'Vocabulary lesson', state.vocabIsCheckpoint ? `Checkpoint ${state.vocabCheckpointIndex} complete` : 'Lesson complete');
   $('#question-count').textContent = `${score}%`;
-  $('#workspace-content').innerHTML = `<div class="result"><h3>${score}% correct</h3><p>You scored ${correctAnswers} out of ${state.vocabQuestions.length}. The next dot is now available.</p>${scoreFeedbackMarkup(score)}<button class="primary" id="continue-vocab">Return to path ${icon('arrow_forward')}</button></div>`;
+  const missed = state.vocabQuestions.map((question, index) => ({ question, index })).filter(({ question, index }) => state.vocabAnswers[index] !== question.answer);
+  const reviewItems = missed.length ? missed.map(({ question, index }) => `<div class="review-item"><strong>Question ${index + 1}</strong><p>${escapeHtml(question.prompt)}</p><p class="wrong-answer">Your answer: ${escapeHtml(question.choices[state.vocabAnswers[index]] || 'No answer')}</p><p class="right-answer">Right answer: ${escapeHtml(question.choices[question.answer])}</p></div>`).join('') : '<p>Great work — every answer was correct.</p>';
+  $('#workspace-content').innerHTML = `<div class="result"><h3>${score}% correct</h3><p>You scored ${correctAnswers} out of ${state.vocabQuestions.length}. The next dot is now available.</p>${scoreFeedbackMarkup(score)}<h3>What to review</h3><div class="review-list">${reviewItems}</div><button class="primary" id="continue-vocab">Return to path ${icon('arrow_forward')}</button></div>`;
   $('#continue-vocab').addEventListener('click', showVocabularyPage);
+}
+
+function makeTestRecord(score, type) {
+  const now = new Date();
+  return { score, type, date: now.toLocaleDateString(), time: now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), timestamp: now.toISOString() };
 }
 
 function showReadingPage() {
@@ -457,7 +487,8 @@ function finishAiPractice() {
   const progress = window.progressStore.loadProgress();
   const weakSkills = { ...(progress.weakSkills || {}) };
   state.questions.forEach((question, index) => { if (state.answers[index] !== question.answer) { const skill = question.skill || state.practiceType || 'General English'; weakSkills[skill] = (weakSkills[skill] || 0) + 1; } });
-  const changes = state.practiceType === 'vocabulary' ? { vocabularyScore: score, weakSkills } : state.practiceType === 'reading' ? { readingScore: score, weakSkills } : state.practiceType === 'test' ? { assessmentScore: score, latestLevel: levelFor(score), sessions: progress.sessions + 1, weakSkills } : { weakSkills };
+  const mistakes = state.questions.map((question, index) => state.answers[index] !== question.answer ? { type: state.practiceType === 'test' ? 'AI test' : state.practiceType, question: question.prompt, wrong: question.choices[state.answers[index]] || 'No answer', right: question.choices[question.answer] } : null).filter(Boolean);
+  const changes = state.practiceType === 'vocabulary' ? { vocabularyScore: score, weakSkills, mistakes: [...(progress.mistakes || []), ...mistakes].slice(-40) } : state.practiceType === 'reading' ? { readingScore: score, weakSkills, mistakes: [...(progress.mistakes || []), ...mistakes].slice(-40) } : state.practiceType === 'test' ? { assessmentScore: score, latestLevel: levelFor(score), sessions: progress.sessions + 1, weakSkills, mistakes: [...(progress.mistakes || []), ...mistakes].slice(-40), testScores: [...(progress.testScores || []), makeTestRecord(score, 'AI test')] } : { weakSkills };
   window.progressStore.saveProgress(changes);
   renderProgress();
   openWorkspace('Practice result', 'Score');
@@ -482,7 +513,34 @@ function showProgressPage() {
   $('#home-content').classList.add('hidden');
   openWorkspace('Progress', 'Results');
   $('#question-count').textContent = 'Saved here';
-  $('#workspace-content').innerHTML = `<div class="result"><h3>${progress.latestLevel}</h3><p>Sessions: ${progress.sessions}</p><p>Vocabulary: ${progress.vocabularyScore == null ? 'Not started' : `${progress.vocabularyScore}%`}</p><p>Reading: ${progress.readingScore == null ? 'Not started' : `${progress.readingScore}%`}</p></div>`;
+  const scores = Array.isArray(progress.testScores) ? progress.testScores : [];
+  const rows = scores.length ? scores.slice().reverse().map((item) => `<div class="score-row"><div><strong>${escapeHtml(item.type)}</strong><span>${escapeHtml(item.date)} at ${escapeHtml(item.time)}</span></div><b>${Number(item.score)}%</b></div>`).join('') : '<p class="muted">No test scores yet. Finish a vocabulary test or AI test to see it here.</p>';
+  $('#workspace-content').innerHTML = `<div class="result"><h3>Test scores</h3><p>Every completed test is saved with its score, date, time, and test type.</p><div class="score-list">${rows}</div><button class="primary" id="summary-button">Summary ${icon('auto_awesome')}</button><div id="summary-output"></div></div>`;
+  $('#summary-button').addEventListener('click', generateSummary);
+}
+
+async function generateSummary() {
+  const progress = window.progressStore.loadProgress();
+  const output = $('#summary-output');
+  const button = $('#summary-button');
+  if (!output || !button) return;
+  button.disabled = true;
+  output.innerHTML = '<div class="summary-loading">Reading your goals, scores, and mistakes…</div>';
+  const mistakes = Object.entries(progress.weakSkills || {}).sort((a, b) => b[1] - a[1]).map(([skill, count]) => `${skill}: ${count} mistake${count === 1 ? '' : 's'}`).join(', ') || 'No recorded mistakes yet.';
+  const scores = (progress.testScores || []).map((item) => `${item.type} ${item.score}% on ${item.date} at ${item.time}`).join('; ') || 'No tests completed yet.';
+  const mistakeDetails = (progress.mistakes || []).slice(-12).map((item) => `${item.type}: question "${item.question}"; learner answered "${item.wrong}"; right answer was "${item.right}"`).join(' | ') || 'No exact missed answers have been saved.';
+  const goals = Array.isArray(progress.goals) && progress.goals.length ? progress.goals.join(', ') : 'No saved goals yet.';
+  const context = `Goals: ${goals}. Current level: ${progress.latestLevel}. Sessions: ${progress.sessions}. Reading score: ${progress.readingScore ?? 'not started'}. Vocabulary score: ${progress.vocabularyScore ?? 'not started'}. Test history: ${scores}. Mistake patterns: ${mistakes}. Exact recent mistakes: ${mistakeDetails}.`;
+  try {
+    const response = await fetch(`${API_BASE}/api/ai`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'Give an accurate, student-friendly summary of this learner. Include: goals/progress, strongest area, biggest mistake pattern, what to work on most, and a short list of what was answered incorrectly when details are available. Do not invent goals, scores, or mistakes. If details are missing, say so.', context }), signal: AbortSignal.timeout(50000) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(errorMessage(data, 'The summary is unavailable right now.'));
+    output.innerHTML = `<div class="summary-output"><h3>Your learning summary</h3><p>${escapeHtml(data.answer || 'No summary was returned.').replace(/\n/g, '<br>')}</p></div>`;
+  } catch (error) {
+    output.innerHTML = `<div class="summary-output"><h3>Summary unavailable</h3><p>${escapeHtml(error.message)} Try again when the assistant is ready.</p></div>`;
+  } finally {
+    button.disabled = false;
+  }
 }
 
 let secretStep = 0;
@@ -528,6 +586,7 @@ document.querySelectorAll('.top-tab').forEach((button) => button.addEventListene
 }));
 $('#refresh-status').addEventListener('click', refreshStatus);
 $('#start-reading-check').addEventListener('click', startReadingLevelCheck);
+$('#open-test-scores').addEventListener('click', () => showPage('progress'));
 renderProgress(); refreshStatus();
 
 function setupPetBall() {

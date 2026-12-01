@@ -13,6 +13,9 @@ const starterProgress = {
   refinedScore: null,
   vocabularyScore: null,
   readingScore: null,
+  testScores: [],
+  mistakes: [],
+  goals: [],
   vocabUnlocked: 1,
   lastActivity: null
 };
