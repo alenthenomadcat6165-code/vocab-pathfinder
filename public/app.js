@@ -302,7 +302,7 @@ function vocabularyQuestions(item) {
   const makeQuestion = (prompt, choices, questionNumber) => {
     const shift = ((item.word.length * 3 + questionNumber * 2) % (choices.length - 1)) + 1;
     const orderedChoices = choices.slice(shift).concat(choices.slice(0, shift));
-    return { prompt, choices: orderedChoices, answer: (choices.length - shift) % choices.length };
+    return { word: item.word, prompt, choices: orderedChoices, answer: (choices.length - shift) % choices.length };
   };
   return [
     makeQuestion(`Which vocabulary word best matches this description: “${item.meaning}”?`, [item.word, otherWords[0], otherWords[1], otherWords[2]], 0),
@@ -314,12 +314,23 @@ function vocabularyQuestions(item) {
   ];
 }
 
+function mixVocabularyQuestions(questions) {
+  const remaining = [...questions];
+  const mixed = [];
+  while (remaining.length) {
+    const previousWord = mixed[mixed.length - 1]?.word;
+    const nextIndex = remaining.findIndex((question) => question.word !== previousWord);
+    mixed.push(remaining.splice(nextIndex < 0 ? 0 : nextIndex, 1)[0]);
+  }
+  return mixed;
+}
+
 function openVocabularyLesson(index) {
   const lesson = vocabularyPath[index];
   state.vocabLessonIndex = index;
   state.vocabNodeIndex = lessonNodeIndex(index);
   state.vocabIsCheckpoint = false;
-  state.vocabQuestions = lesson.items.flatMap((item) => [vocabularyQuestions(item)[0], vocabularyQuestions(item)[2]]);
+  state.vocabQuestions = mixVocabularyQuestions(lesson.items.flatMap((item) => [vocabularyQuestions(item)[0], vocabularyQuestions(item)[2]]));
   state.vocabQuestionIndex = 0;
   state.vocabAnswers = [];
   window.progressStore.saveProgress({ currentVocabLesson: index, currentVocabQuestion: 0 });
@@ -350,7 +361,7 @@ function openVocabularyCheckpoint(checkpointIndex) {
   state.vocabCheckpointIndex = checkpointIndex;
   state.vocabNodeIndex = checkpointNodeIndex(checkpointIndex);
   state.vocabIsCheckpoint = true;
-  state.vocabQuestions = items.map((lesson) => vocabularyQuestions(lesson.items[0])[0]).concat(items.slice(0, 5).map((lesson) => vocabularyQuestions(lesson.items[1])[2]));
+  state.vocabQuestions = mixVocabularyQuestions(items.map((lesson) => vocabularyQuestions(lesson.items[0])[0]).concat(items.slice(0, 5).map((lesson) => vocabularyQuestions(lesson.items[1])[2])));
   state.vocabQuestionIndex = 0;
   state.vocabAnswers = [];
   openWorkspace('Vocabulary checkpoint', `Checkpoint ${checkpointIndex}`);
@@ -529,6 +540,121 @@ function showProgressPage() {
   $('#summary-button').addEventListener('click', generateSummary);
 }
 
+let avatarEditor = { image: null, zoom: 1, offsetX: 0, offsetY: 0 };
+async function cloudClient() { return window.cloudReady ? window.cloudReady : null; }
+
+async function renderAccountNav() {
+  const button = $('#account-tab');
+  const avatar = $('#account-avatar-small');
+  if (!button || !avatar) return;
+  const client = await cloudClient();
+  if (!client) return;
+  const { data: { user } } = await client.auth.getUser();
+  if (!user) { avatar.className = 'account-avatar-small material-symbols-rounded'; avatar.textContent = 'person'; button.setAttribute('aria-label', 'Sign in'); return; }
+  const { data: remoteProfile } = await client.from('profiles').select('username, avatar_data').eq('id', user.id).maybeSingle();
+  let navCache = null;
+  try { navCache = JSON.parse(localStorage.getItem(`vocab-pathfinder-profile-${user.id}`) || 'null'); } catch { navCache = null; }
+  const profile = { ...(navCache || {}), ...(remoteProfile || {}) };
+  button.setAttribute('aria-label', profile?.username ? `Profile: ${profile.username}` : 'Profile');
+  if (profile?.avatar_data) { avatar.className = 'account-avatar-small'; avatar.innerHTML = ''; const image = document.createElement('img'); image.src = profile.avatar_data; image.alt = ''; avatar.appendChild(image); } else { avatar.className = 'account-avatar-small material-symbols-rounded'; avatar.textContent = 'person'; }
+}
+
+function loginFormMarkup() {
+  return `<div class="login-page"><div class="result login-card"><p class="eyebrow">ACCOUNT</p><h3>Log in to Vocab Pathfinder</h3><p>Use your email address or username to open your account on this device.</p><form id="auth-form" class="account-form"><label class="profile-name-label">Email or username<input id="auth-identifier" type="text" autocomplete="username" placeholder="you@example.com or username" required /></label><label class="profile-name-label">Password<input id="auth-password" type="password" autocomplete="current-password" placeholder="Password" minlength="6" required /></label><button class="primary" type="submit">Log in</button></form><div class="create-account-box"><h4>New account</h4><p class="muted">Use an email address, username, and password to create an account.</p><input id="auth-email" type="email" autocomplete="email" placeholder="Email for a new account" /><input id="auth-username" type="text" autocomplete="nickname" placeholder="Username" minlength="3" maxlength="24" /><input id="auth-create-password" type="password" autocomplete="new-password" placeholder="Password for new account" minlength="6" /><button class="secondary" type="button" id="create-account">Create account</button></div><button class="secondary login-home" type="button" id="back-home">Back to home</button><p id="auth-message" class="small-note"></p></div></div>`;
+}
+
+async function showLoginPage(client) {
+  openWorkspace('Log in', 'Account');
+  $('#question-count').textContent = 'Secure sign in';
+  $('#workspace-content').innerHTML = loginFormMarkup();
+  bindAuthForm(client);
+}
+
+function profileAvatarMarkup(profile) { return profile?.avatar_data ? `<img src="${escapeHtml(profile.avatar_data)}" alt="Profile picture" />` : '<span class="material-symbols-rounded" aria-hidden="true">person</span>'; }
+
+async function showAccountPage() {
+  openWorkspace('Account', 'Profile and friends');
+  $('#question-count').textContent = 'Cloud saved';
+  const client = await cloudClient();
+  if (!client) { $('#workspace-content').innerHTML = '<div class="result"><h3>Cloud account setup needed</h3><p>Connect Supabase and run supabase-schema.sql before using accounts.</p></div>'; return; }
+  const { data: { user } } = await client.auth.getUser();
+  if (!user) return showLoginPage(client);
+  const { data: cloudProgress } = await client.from('progress').select('data').eq('user_id', user.id).maybeSingle();
+  if (cloudProgress?.data && typeof cloudProgress.data === 'object') {
+    window.progressStore.saveProgress(cloudProgress.data);
+    renderProgress();
+  }
+  const { data: remoteProfile } = await client.from('profiles').select('username, avatar_data').eq('id', user.id).maybeSingle();
+  let cachedProfile = null;
+  try { cachedProfile = JSON.parse(localStorage.getItem(`vocab-pathfinder-profile-${user.id}`) || 'null'); } catch { cachedProfile = null; }
+  const profile = { ...(cachedProfile || {}), ...(remoteProfile || {}) };
+  $('#workspace-content').innerHTML = `<div class="account-grid"><div class="result account-card"><h3>Your profile</h3><div class="profile-summary"><div class="profile-avatar-display">${profileAvatarMarkup(profile)}</div><div><strong class="profile-display-name">${escapeHtml(profile?.username || 'Guest learner')}</strong><button class="secondary" id="edit-profile" type="button">Edit profile</button></div></div><div class="profile-modal hidden" id="profile-modal"><div class="profile-modal-card" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title"><div class="modal-heading"><div><p class="eyebrow">Profile editor</p><h3 id="profile-modal-title">Edit your profile</h3></div><button class="modal-close" id="close-profile-editor" type="button" aria-label="Close">×</button></div><div class="profile-steps"><span id="profile-step-one-label" class="active">1. Picture and name</span><span id="profile-step-two-label">2. Position picture</span></div><form id="profile-form" class="account-form"><section id="profile-step-one"><p class="muted">Choose a picture and set your display name.</p><button class="secondary choose-avatar" id="choose-avatar" type="button">Choose picture</button><input id="avatar-file" type="file" accept="image/*,.heic,.heif" hidden /><label class="profile-name-label">Display name<input id="profile-username" value="${escapeHtml(profile?.username || '')}" minlength="3" maxlength="24" required /></label><button class="primary" id="next-profile-step" type="button">Next</button></section><section id="profile-step-two" class="hidden"><p class="muted">Drag the picture with your mouse to move it. Scroll up or down over the picture to zoom.</p><div class="avatar-editor"><div class="avatar-button" id="avatar-button" role="img" aria-label="Drag or scroll to position profile picture"><canvas id="avatar-preview" width="220" height="220"></canvas></div></div><div class="action-row"><button class="secondary" id="back-profile-step" type="button">Back</button><button class="primary" type="submit">Done</button></div></section><p id="profile-message" class="small-note"></p></form></div></div><div class="account-actions"><button class="secondary" id="switch-account" type="button">Switch account here</button><button class="secondary" id="sign-out" type="button">Sign out</button></div></div><div class="result account-card"><h3>Friends</h3><form id="friend-form" class="chat-form"><input id="friend-username" placeholder="Add by username" required /><button class="primary" type="submit">Add friend</button></form><p id="friend-message" class="small-note"></p><div id="friend-list" class="friend-list"><p class="muted">Loading friends…</p></div></div></div>`;
+  avatarEditor = { image: null, zoom: 1, offsetX: 0, offsetY: 0 };
+  if (profile?.avatar_data) loadAvatarImage(profile.avatar_data);
+  drawAvatarPreview();
+  $('#edit-profile').addEventListener('click', () => { $('#profile-modal').classList.remove('hidden'); setProfileEditStep(1); });
+  $('#close-profile-editor').addEventListener('click', closeProfileEditor);
+  $('#next-profile-step').addEventListener('click', () => { const username = $('#profile-username').value.trim(); if (username.length < 3) { $('#profile-message').textContent = 'Enter a display name with at least 3 characters.'; $('#profile-username').focus(); return; } setProfileEditStep(2); });
+  $('#back-profile-step').addEventListener('click', () => setProfileEditStep(1));
+  $('#avatar-file').addEventListener('change', handleAvatarFile);
+  $('#choose-avatar').addEventListener('click', () => $('#avatar-file').click());
+  bindAvatarDragging();
+  $('#profile-form').addEventListener('submit', (event) => saveProfile(event, client, user.id));
+  $('#switch-account').addEventListener('click', () => client.auth.signOut().then(() => { renderAccountNav(); showAccountPage(); }));
+  $('#sign-out').addEventListener('click', () => client.auth.signOut().then(() => { renderAccountNav(); showAccountPage(); }));
+  $('#friend-form').addEventListener('submit', (event) => addFriend(event, client, user.id));
+  loadFriends(client, user.id);
+}
+
+function setProfileEditStep(step) { $('#profile-step-one').classList.toggle('hidden', step !== 1); $('#profile-step-two').classList.toggle('hidden', step !== 2); $('#profile-step-one-label').classList.toggle('active', step === 1); $('#profile-step-two-label').classList.toggle('active', step === 2); }
+function closeProfileEditor() { $('#profile-modal')?.classList.add('hidden'); }
+
+async function bindAuthForm(client) {
+  $('#auth-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const message = $('#auth-message');
+    const identifier = $('#auth-identifier').value.trim();
+    const password = $('#auth-password').value;
+    message.textContent = 'Signing in…';
+    let email = identifier;
+    if (!identifier.includes('@')) {
+      let cachedEmail = null;
+      try { cachedEmail = JSON.parse(localStorage.getItem('vocab-pathfinder-username-emails') || '{}')[identifier.toLowerCase()] || null; } catch { cachedEmail = null; }
+      if (cachedEmail) email = cachedEmail;
+      else {
+        const { data, error } = await client.rpc('login_email_for_username', { login_username: identifier });
+        if (error) { message.textContent = error.message.includes('schema cache') || error.message.includes('function') ? 'Username login needs the updated supabase-schema.sql. Run it in Supabase SQL Editor, then refresh this page.' : error.message; return; }
+        if (!data) { message.textContent = 'No account was found with that username.'; return; }
+        email = data;
+      }
+    }
+    const { error } = await client.auth.signInWithPassword({ email, password });
+    message.textContent = error ? error.message : 'Signed in.';
+    if (!error) { renderAccountNav(); showAccountPage(); }
+  });
+  $('#create-account').addEventListener('click', async () => {
+    const message = $('#auth-message');
+    const email = $('#auth-email').value.trim();
+    const username = $('#auth-username').value.trim();
+    const password = $('#auth-create-password').value;
+    if (!email || !username || password.length < 6) { message.textContent = 'Enter a new-account email, username, and password of at least 6 characters.'; return; }
+    message.textContent = 'Creating account…';
+    const { error } = await client.auth.signUp({ email, password, options: { data: { username } } });
+    if (!error) { let identities = {}; try { identities = JSON.parse(localStorage.getItem('vocab-pathfinder-username-emails') || '{}'); } catch { identities = {}; } identities[username.toLowerCase()] = email; localStorage.setItem('vocab-pathfinder-username-emails', JSON.stringify(identities)); }
+    message.textContent = error ? error.message : 'Account created. Check your email if confirmation is enabled.';
+  });
+  $('#back-home').addEventListener('click', () => showPage('home'));
+}
+
+function loadAvatarImage(source) { const image = new Image(); image.onload = () => { avatarEditor.image = image; drawAvatarPreview(); }; image.src = source; }
+async function handleAvatarFile(event) { const file = event.target.files?.[0]; if (!file) return; const message = $('#profile-message'); if (message) message.textContent = 'Loading picture…'; try { let source = file; if (/\.hei[cf]$/i.test(file.name) || file.type === 'image/heic' || file.type === 'image/heif') { if (!window.heic2any) throw new Error('HEIC support is still loading. Refresh and try again.'); source = await window.heic2any({ blob: file, toType: 'image/jpeg', quality: 0.88 }); if (Array.isArray(source)) source = source[0]; } const reader = new FileReader(); reader.onload = () => { loadAvatarImage(reader.result); if (message) message.textContent = 'Picture ready. Drag it into place, then save your profile.'; }; reader.readAsDataURL(source); } catch (error) { if (message) message.textContent = error.message || 'That picture could not be loaded.'; } }
+function bindAvatarDragging() { const canvas = $('#avatar-preview'); if (!canvas) return; let dragging = false; let lastX = 0; let lastY = 0; canvas.style.touchAction = 'none'; const stopDragging = () => { dragging = false; canvas.classList.remove('being-dragged'); }; canvas.addEventListener('pointerdown', (event) => { if (!avatarEditor.image) return; event.preventDefault(); dragging = true; lastX = event.clientX; lastY = event.clientY; canvas.classList.add('being-dragged'); canvas.setPointerCapture?.(event.pointerId); }); canvas.addEventListener('pointermove', (event) => { if (!dragging) return; event.preventDefault(); avatarEditor.offsetX += event.clientX - lastX; avatarEditor.offsetY += event.clientY - lastY; lastX = event.clientX; lastY = event.clientY; drawAvatarPreview(); }); canvas.addEventListener('pointerup', stopDragging); canvas.addEventListener('pointercancel', stopDragging); canvas.addEventListener('pointerleave', (event) => { if (dragging && !canvas.hasPointerCapture?.(event.pointerId)) stopDragging(); }); canvas.addEventListener('wheel', (event) => { if (!avatarEditor.image) return; event.preventDefault(); avatarEditor.zoom = Math.min(3, Math.max(0.5, avatarEditor.zoom * (event.deltaY < 0 ? 1.08 : 0.92))); drawAvatarPreview(); }, { passive: false }); }
+function drawAvatarPreview() { const canvas = $('#avatar-preview'); if (!canvas) return; const context = canvas.getContext('2d'); context.clearRect(0, 0, canvas.width, canvas.height); context.fillStyle = '#eef4ee'; context.fillRect(0, 0, canvas.width, canvas.height); if (!avatarEditor.image) { context.fillStyle = '#c85c36'; context.beginPath(); context.arc(110, 82, 30, 0, Math.PI * 2); context.fill(); context.beginPath(); context.arc(110, 178, 62, Math.PI, 0); context.fill(); return; } const image = avatarEditor.image; const scale = Math.max(canvas.width / image.width, canvas.height / image.height) * avatarEditor.zoom; const width = image.width * scale; const height = image.height * scale; context.drawImage(image, (canvas.width - width) / 2 + avatarEditor.offsetX, (canvas.height - height) / 2 + avatarEditor.offsetY, width, height); }
+function avatarData() { const canvas = $('#avatar-preview'); return canvas && avatarEditor.image ? canvas.toDataURL('image/jpeg', 0.82) : null; }
+async function saveProfile(event, client, userId) { event.preventDefault(); const message = $('#profile-message'); const username = $('#profile-username').value.trim(); message.textContent = 'Saving…'; const update = { id: userId, username, updated_at: new Date().toISOString() }; const image = avatarData(); if (image) update.avatar_data = image; let previous = null; try { previous = JSON.parse(localStorage.getItem(`vocab-pathfinder-profile-${userId}`) || 'null'); } catch { previous = null; } const localProfile = { ...(previous || {}), username, ...(image ? { avatar_data: image } : {}) }; localStorage.setItem(`vocab-pathfinder-profile-${userId}`, JSON.stringify(localProfile)); const { data, error } = await client.from('profiles').upsert(update).select('username, avatar_data').maybeSingle(); if (error) { const setupHint = error.code === '42501' ? ' Rerun the updated supabase-schema.sql in Supabase SQL Editor.' : ''; message.textContent = `Saved on this device, but cloud save failed: ${error.message}.${setupHint}`; return; } const savedProfile = data || localProfile; localStorage.setItem(`vocab-pathfinder-profile-${userId}`, JSON.stringify(savedProfile)); message.textContent = 'Profile saved.'; renderAccountNav(); closeProfileEditor(); showAccountPage(); }
+async function addFriend(event, client, userId) { event.preventDefault(); const message = $('#friend-message'); const username = $('#friend-username').value.trim(); message.textContent = 'Searching…'; const { data: profile, error: profileError } = await client.from('profiles').select('id').eq('username', username).maybeSingle(); if (profileError || !profile) { message.textContent = 'No user found with that username.'; return; } if (profile.id === userId) { message.textContent = 'You cannot add yourself.'; return; } const { error } = await client.from('friendships').upsert({ user_id: userId, friend_id: profile.id, status: 'accepted' }); message.textContent = error ? error.message : 'Friend added.'; if (!error) { $('#friend-username').value = ''; loadFriends(client, userId); } }
+async function loadFriends(client, userId) { const list = $('#friend-list'); const { data: friendships } = await client.from('friendships').select('user_id, friend_id').or(`user_id.eq.${userId},friend_id.eq.${userId}`); const ids = (friendships || []).map((item) => item.user_id === userId ? item.friend_id : item.user_id); if (!ids.length) { list.innerHTML = '<p class="muted">No friends yet.</p>'; return; } const [{ data: profiles }, { data: progressRows }] = await Promise.all([client.from('profiles').select('id, username, avatar_data').in('id', ids), client.from('progress').select('user_id, data').in('user_id', ids)]); list.innerHTML = (profiles || []).map((profile) => { const data = progressRows?.find((row) => row.user_id === profile.id)?.data || {}; const scores = Array.isArray(data.testScores) ? data.testScores : []; const accuracy = scores.length ? Math.round(scores.reduce((total, score) => total + Number(score.score || 0), 0) / scores.length) : null; const days = Array.isArray(data.studyDates) ? data.studyDates.length : 0; return `<article class="friend-card">${profile.avatar_data ? `<img src="${profile.avatar_data}" alt="" />` : '<div class="friend-avatar">👤</div>'}<div><strong>${escapeHtml(profile.username)}</strong><span>${accuracy == null ? 'No tests yet' : `${accuracy}% test accuracy`} · ${days} active study day${days === 1 ? '' : 's'}</span></div></article>`; }).join(''); }
+
 async function generateSummary() {
   const progress = window.progressStore.loadProgress();
   const output = $('#summary-output');
@@ -587,6 +713,7 @@ function showPage(page) {
   if (page === 'practice') return showPracticePage();
   if (page === 'questions') return openChat();
   if (page === 'progress') return showProgressPage();
+  if (page === 'account') return showAccountPage();
 }
 
 document.querySelectorAll('.top-tab').forEach((button) => button.addEventListener('click', () => {
@@ -598,6 +725,7 @@ $('#refresh-status').addEventListener('click', refreshStatus);
 $('#start-reading-check').addEventListener('click', startReadingLevelCheck);
 $('#open-test-scores').addEventListener('click', () => showPage('progress'));
 renderProgress(); refreshStatus();
+renderAccountNav();
 
 function setupPetBall() {
   const ball = $('#pet-ball');

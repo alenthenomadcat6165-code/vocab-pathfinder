@@ -16,6 +16,7 @@ const starterProgress = {
   testScores: [],
   mistakes: [],
   goals: [],
+  studyDates: [],
   vocabUnlocked: 1,
   lastActivity: null
 };
@@ -29,8 +30,18 @@ function loadProgress() {
 }
 
 function saveProgress(changes) {
-  const next = { ...loadProgress(), ...changes, lastActivity: new Date().toISOString() };
+  const today = new Date().toISOString().slice(0, 10);
+  const current = loadProgress();
+  const studyDates = Array.from(new Set([...(current.studyDates || []), today])).slice(-365);
+  const next = { ...current, ...changes, studyDates, lastActivity: new Date().toISOString() };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  if (window.cloudReady) window.cloudReady.then((client) => {
+    if (!client) return;
+    return client.auth.getUser().then(({ data }) => {
+      if (!data.user) return;
+      return client.from('progress').upsert({ user_id: data.user.id, data: next, updated_at: new Date().toISOString() });
+    });
+  }).catch(() => {});
   return next;
 }
 

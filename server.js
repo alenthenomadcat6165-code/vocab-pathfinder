@@ -61,6 +61,10 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, result.ok ? 200 : 503, result);
   }
 
+  if (req.method === 'GET' && requestUrl.pathname === '/api/config') {
+    return sendJson(res, 200, { supabaseUrl: process.env.SUPABASE_URL || '', supabasePublishableKey: process.env.SUPABASE_PUBLISHABLE_KEY || '' });
+  }
+
   if (req.method === 'POST' && requestUrl.pathname === '/api/ai') {
     try {
       const body = JSON.parse(await readBody(req));

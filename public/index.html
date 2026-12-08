@@ -19,6 +19,7 @@
         <button class="top-tab" data-page="practice">Practice</button>
         <button class="top-tab" data-page="questions">Questions</button>
         <button class="top-tab" data-page="progress">Progress</button>
+        <button class="top-tab account-tab" data-page="account" id="account-tab" aria-label="Profile"><span class="account-avatar-small material-symbols-rounded" id="account-avatar-small" aria-hidden="true">person</span></button>
       </nav>
     </header>
 
@@ -33,12 +34,12 @@
         <article class="panel progress-panel">
           <div class="panel-heading"><div><p class="eyebrow">Your progress</p><h2>Learning map</h2></div><span class="quiet-icon material-symbols-rounded" aria-hidden="true">north_east</span></div>
           <div class="progress-overview">
-            <div class="progress-chart-stack"><strong class="progress-average-label">Average activity score</strong><div class="progress-pie" id="overall-progress-pie" role="img" aria-label="Average activity score 0 percent"></div><span class="chart-percent" id="overall-progress-percent">0%</span></div>
+            <div class="progress-chart-stack"><strong class="progress-average-label">Average activity score</strong><div class="progress-pie" id="overall-progress-pie" role="img" aria-label="Average activity score 0 percent"><span class="chart-percent" id="overall-progress-percent">0%</span></div></div>
           </div>
           <div class="mini-pies" aria-label="Activity scores">
-            <div class="mini-pie-item"><span>Reading</span><div class="mini-pie" id="reading-progress-pie"></div><span class="chart-percent" id="reading-progress-percent">—</span></div>
-            <div class="mini-pie-item"><span>Vocabulary</span><div class="mini-pie" id="vocab-progress-pie"></div><span class="chart-percent" id="vocab-progress-percent">—</span></div>
-            <div class="mini-pie-item"><span>Tests</span><div class="mini-pie" id="test-progress-pie"></div><span class="chart-percent" id="test-progress-percent">—</span></div>
+            <div class="mini-pie-item"><span>Reading</span><div class="mini-pie" id="reading-progress-pie"><span class="chart-percent" id="reading-progress-percent">—</span></div></div>
+            <div class="mini-pie-item"><span>Vocabulary</span><div class="mini-pie" id="vocab-progress-pie"><span class="chart-percent" id="vocab-progress-percent">—</span></div></div>
+            <div class="mini-pie-item"><span>Tests</span><div class="mini-pie" id="test-progress-pie"><span class="chart-percent" id="test-progress-percent">—</span></div></div>
           </div>
           <div class="level-card"><span>Current level</span><strong id="current-level">Not measured yet</strong><small id="session-count">0 learning sessions</small></div>
           <div class="skill-list"><div><span>Vocabulary</span><b id="vocab-score">Not started</b></div><div><span>Reading</span><b id="reading-score">Not started</b></div><div><span>Assessment</span><b id="path-score">Not assessed</b></div></div>
@@ -64,6 +65,8 @@
       <button class="pet-ball" id="pet-ball" type="button" aria-label="Blue ball. Drag or throw it"> </button>
     </aside>
     <canvas class="pet-line-canvas" id="pet-line-canvas" aria-hidden="true"></canvas>
-    <script src="storage.js"></script><script src="app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+    <script src="cloud.js"></script><script src="storage.js"></script><script src="app.js"></script>
   </body>
 </html>
