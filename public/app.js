@@ -273,12 +273,11 @@ function addBubble(kind, text) { const log = $('#chat-log'); if (!log) return; c
 function sendChat(event) { event.preventDefault(); const input = $('#chat-input'); const message = input.value.trim(); if (!message) return; input.value = ''; if (/\bdingus\s+is\s+(?:a\s+)?cat\b/i.test(message)) return showDingusCatPage(); sendMessage(message); }
 
 function showDingusCatPage() {
-  document.body.classList.remove('secret-mode');
   document.querySelectorAll('.top-tab').forEach((button) => button.classList.remove('active'));
   $('#home-content').classList.add('hidden');
   openWorkspace('Special page', 'Dingus is a cat');
   $('#question-count').textContent = 'Found';
-  $('#workspace-content').innerHTML = `<div class="result secret-page"><h3>Dingus is a cat</h3><p>I will find cat GIFs for it later.</p><button class="primary" id="dingus-home">Return to Home ${icon('home')}</button></div>`;
+  $('#workspace-content').innerHTML = `<div class="result secret-page"><h3>Dingus is a cat</h3><p>Here is a cat GIF for Dingus.</p><img class="dingus-gif" src="ogc-13.gif" alt="A black-and-white cat wearing a hat" /><button class="primary" id="dingus-home">Return to Home ${icon('home')}</button></div>`;
   $('#dingus-home').addEventListener('click', () => showPage('home'));
 }
 
@@ -679,32 +678,7 @@ async function generateSummary() {
   }
 }
 
-let secretStep = 0;
-function advanceSecretSequence(page) {
-  const expected = secretStep < 10 ? 'home' : secretStep < 15 ? 'vocabulary' : 'progress';
-  if (page !== expected) {
-    secretStep = page === 'home' ? 1 : 0;
-    return false;
-  }
-  secretStep += 1;
-  if (secretStep < 23) return false;
-  secretStep = 0;
-  showSecretPage();
-  return true;
-}
-
-function showSecretPage() {
-  document.body.classList.add('secret-mode');
-  document.querySelectorAll('.top-tab').forEach((button) => button.classList.remove('active'));
-  $('#home-content').classList.add('hidden');
-  openWorkspace('Hidden page', 'A quiet corner');
-  $('#question-count').textContent = 'Found';
-  $('#workspace-content').innerHTML = `<button class="primary secret-home-button" id="secret-home">Return to Home ${icon('home')}</button><div class="result secret-page"><h3>You found the hidden page.</h3><p>This page is separate from the learning path.</p></div>`;
-  $('#secret-home').addEventListener('click', () => showPage('home'));
-}
-
 function showPage(page) {
-  document.body.classList.remove('secret-mode');
   document.querySelectorAll('.top-tab').forEach((button) => button.classList.toggle('active', button.dataset.page === page));
   if (page === 'home') { $('#home-content').classList.remove('hidden'); $('#workspace').classList.add('hidden'); return; }
   $('#home-content').classList.add('hidden');
@@ -718,7 +692,6 @@ function showPage(page) {
 
 document.querySelectorAll('.top-tab').forEach((button) => button.addEventListener('click', () => {
   const page = button.dataset.page;
-  if (advanceSecretSequence(page)) return;
   showPage(page);
 }));
 $('#refresh-status').addEventListener('click', refreshStatus);
