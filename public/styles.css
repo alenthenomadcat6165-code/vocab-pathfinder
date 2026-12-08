@@ -120,3 +120,12 @@
   .profile-modal .avatar-editor canvas{width:190px;height:190px}
   .mini-pies{gap:3px}
 }
+@media(max-width:760px){
+  .topbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px 8px}
+  .brand{flex:0 0 auto}
+  .top-tabs{order:3;flex:1 0 100%;width:100%;display:flex;gap:4px;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;padding-bottom:2px}
+  .top-tabs::-webkit-scrollbar{display:none}
+  .top-tab{flex:0 0 auto;min-width:auto;padding:8px 12px;font-size:12px}
+  .account-tab{width:40px;flex:0 0 40px;padding:4px}
+  .shell{padding-top:116px}
+}
