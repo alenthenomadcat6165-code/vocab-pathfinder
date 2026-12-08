@@ -68,3 +68,55 @@
 .create-account-box p{margin:0 0 2px}
 .create-account-box input{border:1px solid var(--line);border-radius:11px;padding:13px;background:white}
 .login-home{margin-top:18px}
+@media(max-width:760px){
+  body{overflow-x:hidden}
+  .topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:11px 12px 10px;min-height:72px;align-items:center}
+  .brand{font-size:15px;margin:0;white-space:nowrap}
+  .top-tabs{grid-column:1/-1;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0;justify-content:stretch}
+  .top-tab{min-width:0;padding:8px 3px;font-size:11px;white-space:nowrap}
+  .account-tab{width:40px;height:40px;justify-self:stretch;padding:4px}
+  .shell{padding:148px 12px 24px}
+  .status-row{flex-wrap:wrap;margin:4px 0 18px}
+  .hero{min-height:0;gap:24px}
+  .hero h1{font-size:clamp(40px,13vw,56px)}
+  .hero-copy{font-size:16px}
+  .panel{padding:18px;border-radius:18px}
+  .panel-heading,.workspace-heading{gap:14px;flex-direction:column}
+  .panel h2,.workspace h2{font-size:24px}
+  .workspace{margin-top:12px}
+  .question{margin-top:20px}
+  .question h3{font-size:21px}
+  .chat-form{flex-direction:column}
+  .chat-form button{width:100%}
+  .action-row{gap:12px;flex-wrap:wrap}
+  .action-row .primary{margin-left:auto}
+  .result{padding:18px}
+  .score-row{align-items:flex-start;flex-direction:column;gap:8px}
+  .profile-summary{align-items:flex-start;gap:12px}
+  .profile-avatar-display{width:76px;height:76px;flex:0 0 76px}
+  .profile-display-name{font-size:18px}
+  .profile-modal{padding:12px;align-items:start;padding-top:18px}
+  .profile-modal-card{padding:18px;border-radius:18px;max-height:calc(100vh - 30px)}
+  .profile-steps{gap:5px}
+  .profile-steps span{font-size:11px;padding:9px 4px}
+  .profile-modal .avatar-editor canvas{width:min(220px,68vw);height:min(220px,68vw)}
+  .login-page{padding:0}
+  .login-card{padding:18px}
+  .login-card h3{font-size:25px}
+  .mini-pies{gap:6px}
+  .mini-pie-item{font-size:11px}
+  .mini-pie{width:64px;height:64px}
+  .mini-pie::after{inset:6px}
+  .progress-pie{width:112px;height:112px}
+  .book-page{padding:17px;font-size:17px;line-height:1.65}
+  .reading-tools{align-items:stretch;flex-direction:column}
+  .reading-tools button,.reading-tools select{width:100%}
+}
+@media(max-width:420px){
+  .top-tab{font-size:10px}
+  .shell{padding-left:10px;padding-right:10px}
+  .choice{padding:13px 11px}
+  .profile-modal-card{padding:15px}
+  .profile-modal .avatar-editor canvas{width:190px;height:190px}
+  .mini-pies{gap:3px}
+}
