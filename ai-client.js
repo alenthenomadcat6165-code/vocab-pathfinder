@@ -28,7 +28,11 @@ function keygenError(message, fix, code = 'KEYGEN_ERROR') {
 
 async function getKey() {
   if (cachedKey && Date.now() < cachedExpiresAt) return cachedKey;
-  if (process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY !== 'paste-here') {
+  // Keep the direct key as a local-only fallback. Vercel must use the
+  // server-side key generator so no generated key or long-lived key is
+  // configured in the deployed app.
+  const runningOnVercel = process.env.VERCEL === '1' || process.env.VERCEL === 'true';
+  if (!runningOnVercel && process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY !== 'paste-here') {
     cachedKey = process.env.OPENAI_API_KEY;
     cachedExpiresAt = Number.MAX_SAFE_INTEGER;
     return cachedKey;
