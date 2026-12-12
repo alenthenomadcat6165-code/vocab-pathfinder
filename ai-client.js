@@ -174,4 +174,33 @@ async function createPractice({ level, type, weakSkills = {} }) {
   throw error;
 }
 
-module.exports = { askAI, checkAI, createPractice, getKey };
+async function reviewWriting({ writing, lesson = {}, focus = [] }) {
+  const prompt = `Review this student's paragraph for the writing lesson below. Be encouraging and age-appropriate. Check spelling, capitalization, punctuation, sentence structure, grammar, clarity, organization, and the lesson requirements. Do not rewrite the whole paragraph for the student. Give specific examples from the student's writing, but keep each suggestion short. Also look for signals that the writing may have been generated or heavily rewritten by an AI tool (such as unusually generic polish, a sudden mismatch with the task, repetitive formulaic language, or a style mismatch). This is only a gentle review signal, never proof of cheating; do not flag normal strong writing.
+
+Lesson form: ${String(lesson.form || 'paragraph')}
+Prompt: ${String(lesson.prompt || '')}
+Requirements: ${(Array.isArray(lesson.requirements) ? lesson.requirements : []).join('; ')}
+Focus skills: ${(Array.isArray(focus) ? focus : []).join(', ')}
+Student writing:
+${String(writing)}
+
+Return ONLY valid JSON with this shape: {"overall":"one kind summary","score":0,"requirements":[{"item":"requirement","met":true,"note":"short note"}],"issues":[{"type":"Spelling|Sentence structure|Grammar|Punctuation|Clarity|Organization|Word choice","excerpt":"short exact excerpt or empty string","suggestion":"specific suggestion"}],"strengths":["specific strength"],"nextStep":"one useful next step","aiFlag":false,"aiConfidence":"low|medium|high","aiReasons":["short reason"]}. Score should be an integer from 0 to 100. Include only real issues; if a category has no issue, leave it out. Set aiFlag true only when there are multiple meaningful signals. Do not penalize a creative choice unless it makes the writing unclear.`;
+  const raw = await askAI(prompt, '', [], true);
+  const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  const firstBrace = cleaned.indexOf('{');
+  const lastBrace = cleaned.lastIndexOf('}');
+  const review = JSON.parse(firstBrace >= 0 && lastBrace > firstBrace ? cleaned.slice(firstBrace, lastBrace + 1) : cleaned);
+  return {
+    overall: String(review.overall || 'You made a thoughtful start.'),
+    score: Math.max(0, Math.min(100, Number(review.score) || 0)),
+    requirements: Array.isArray(review.requirements) ? review.requirements.map((item) => ({ item: String(item.item || ''), met: Boolean(item.met), note: String(item.note || '') })) : [],
+    issues: Array.isArray(review.issues) ? review.issues.map((item) => ({ type: String(item.type || 'Writing'), excerpt: String(item.excerpt || ''), suggestion: String(item.suggestion || '') })) : [],
+    strengths: Array.isArray(review.strengths) ? review.strengths.map(String).slice(0, 5) : [],
+    nextStep: String(review.nextStep || 'Read your paragraph aloud once and make one revision.'),
+    aiFlag: Boolean(review.aiFlag),
+    aiConfidence: ['low', 'medium', 'high'].includes(String(review.aiConfidence)) ? String(review.aiConfidence) : 'low',
+    aiReasons: Array.isArray(review.aiReasons) ? review.aiReasons.map(String).slice(0, 3) : []
+  };
+}
+
+module.exports = { askAI, checkAI, createPractice, reviewWriting, getKey };

@@ -11,12 +11,31 @@ const initialQuestions = [
   { skill: 'Grammar', prompt: 'Which sentence has the correct punctuation?', choices: ['“Please sit down” said Ana.', '“Please sit down,” said Ana.', '“Please sit down” said, Ana.', 'Please sit down,” said Ana.'], answer: 1 }
 ];
 const refinedQuestions = [
-  { prompt: 'What does “contrast” mean?', choices: ['A strong difference', 'A quiet sound', 'A repeated action', 'A type of question'], answer: 0 },
-  { prompt: 'Choose the best transition: “The trail was steep. ___, we kept walking.”', choices: ['However', 'Before', 'For example', 'Similarly'], answer: 0 },
-  { prompt: 'What is the main idea of a paragraph?', choices: ['The smallest detail', 'What it is mostly about', 'The last word', 'A question mark'], answer: 1 },
-  { prompt: 'Which sentence uses “their” correctly?', choices: ['Their going home.', 'The students packed their books.', 'I like their.', 'Put it over their.'], answer: 1 },
-  { prompt: 'A “generous” person is likely to…', choices: ['Share with others', 'Avoid all people', 'Lose things often', 'Speak only loudly'], answer: 0 }
+  { skill: 'Vocabulary', prompt: 'What does “contrast” mean?', choices: ['A strong difference', 'A quiet sound', 'A repeated action', 'A type of question'], answer: 0 },
+  { skill: 'ELA', prompt: 'Choose the best transition: “The trail was steep. ___, we kept walking.”', choices: ['However', 'Before', 'For example', 'Similarly'], answer: 0 },
+  { skill: 'Reading', prompt: 'What is the main idea of a paragraph?', choices: ['The smallest detail', 'What it is mostly about', 'The last word', 'A question mark'], answer: 1 },
+  { skill: 'ELA', prompt: 'Which sentence uses “their” correctly?', choices: ['Their going home.', 'The students packed their books.', 'I like their.', 'Put it over their.'], answer: 1 },
+  { skill: 'Vocabulary', prompt: 'A “generous” person is likely to…', choices: ['Share with others', 'Avoid all people', 'Lose things often', 'Speak only loudly'], answer: 0 }
 ];
+const assessmentQuestions = [
+  ...initialQuestions.map((question) => ({ ...question, skill: question.skill === 'Grammar' || question.skill === 'Spelling' ? 'ELA' : question.skill })),
+  ...refinedQuestions,
+  { skill: 'Writing', prompt: 'Which opening best starts an opinion paragraph about school lunch?', choices: ['School lunch should include more fresh fruit because it gives students a healthy choice.', 'I had lunch yesterday and it was Tuesday.', 'Fruit is a thing that can be red or green.', 'Lunch is lunch and there is nothing else to say.'], answer: 0 },
+  { skill: 'Writing', prompt: 'Which sentence adds a specific detail to a description of a rainy day?', choices: ['It rained.', 'The rain tapped against the classroom windows during reading time.', 'Rain is water that falls from clouds.', 'Many people have different opinions about rain.'], answer: 1 },
+  { skill: 'Writing', prompt: 'Which order makes the clearest how-to paragraph?', choices: ['Mix the batter, gather ingredients, bake the cake.', 'Bake the cake, eat it, gather ingredients.', 'Gather ingredients, mix the batter, bake the cake.', 'Eat the cake, mix the batter, gather ingredients.'], answer: 2 },
+  { skill: 'Writing', prompt: 'Which sentence is the strongest conclusion for a paragraph about practicing?', choices: ['That is why steady practice can help a person improve.', 'Practice is a word with eight letters.', 'I started this paragraph with a sentence.', 'Things happen sometimes.'], answer: 0 },
+  { skill: 'Writing', prompt: 'Which revision makes this sentence clearer: “The dog saw the boy and he ran.”', choices: ['The dog saw the boy, and he ran.', 'The dog saw the boy, so the dog ran toward him.', 'The dog saw the boy and ran.', 'The boy and the dog saw him.'], answer: 1 }
+];
+const selfLearningLessons = Array.from({ length: 20 }, (_, index) => {
+  const skill = ['Vocabulary', 'Reading', 'ELA', 'Writing'][index % 4];
+  const focuses = {
+    Vocabulary: ['context clues', 'precise word choice', 'synonyms and antonyms', 'using new words'],
+    Reading: ['main idea', 'inference', 'sequence and cause', 'evidence'],
+    ELA: ['grammar', 'punctuation', 'transitions', 'sentence structure'],
+    Writing: ['clear details', 'organization', 'strong openings', 'revising and editing']
+  };
+  return { number: index + 1, skill, focus: focuses[skill][Math.floor(index / 4) % focuses[skill].length], title: `${skill}: ${focuses[skill][Math.floor(index / 4) % focuses[skill].length]}` };
+});
 const vocabularyItems = [
   { word: 'adapt', meaning: 'to change so something works better', choices: ['to change so something works better', 'to hide from everyone', 'to move very slowly', 'to copy a sound'], answer: 0 },
   { word: 'precise', meaning: 'exact and careful', choices: ['exact and careful', 'very colorful', 'hard to carry', 'full of surprises'], answer: 0 },
@@ -83,11 +102,20 @@ function expandReadingPassage(passage, title) {
   return `${passage} The setting gives the reader a clear place to begin. The main character notices something that needs attention. These details introduce the problem in the passage. They also give the reader a reason to keep reading.\n\nThe next step follows from that first observation. The character makes a choice and learns from what happens. Small details show why the choice matters. The choice changes what happens next. The middle of the passage gives clues about the main idea.\n\nBy the end, the situation has changed in a useful way. The reader can use the details to think about the main idea. The ending connects back to the earlier events. It also leaves a question for the reader to consider. ${title} leaves one idea to remember.`;
 }
 const readingBooks = readingSeeds.map(([title, passage, prompt, choices, answer]) => ({ title, author: 'Reading selection', passage: expandReadingPassage(passage, title), questions: [{ prompt, choices, answer }] }));
+const writingLessons = [
+  { form: 'Narrative', title: 'A moment that changed your mind', prompt: 'Write a paragraph about a time when a small event changed what you thought or how you acted.', requirements: ['Write 6–8 sentences.', 'Include a clear beginning, middle, and ending.', 'Use at least two sequence words such as first, then, or finally.', 'Describe one specific detail the reader can picture.'], focus: ['sequence', 'details', 'past-tense verbs'] },
+  { form: 'Descriptive', title: 'A place worth remembering', prompt: 'Describe a place that matters to you so a reader can imagine being there.', requirements: ['Write 6–8 sentences.', 'Use at least three sensory details.', 'Choose precise words instead of repeating the same adjective.', 'End with the feeling the place gives you.'], focus: ['sensory detail', 'word choice', 'sentence variety'] },
+  { form: 'Opinion', title: 'The best way to spend a free afternoon', prompt: 'State your opinion about the best way to spend a free afternoon and explain why.', requirements: ['Write 6–8 sentences.', 'State your opinion clearly in the first two sentences.', 'Give two different reasons.', 'Use a transition such as because, also, or for example.'], focus: ['clear claim', 'reasons', 'transitions'] },
+  { form: 'Informative', title: 'Teach a useful process', prompt: 'Explain how to do something you know well, such as making a snack, learning a game, or caring for a pet.', requirements: ['Write 6–8 sentences.', 'Put the steps in a logical order.', 'Include at least three specific details.', 'Use command or action verbs clearly.'], focus: ['organization', 'sequence', 'clarity'] },
+  { form: 'Persuasive', title: 'Make one school improvement', prompt: 'Convince a school leader to make one realistic improvement at school.', requirements: ['Write 7–9 sentences.', 'Name the change you want in the first sentence.', 'Give two reasons and one example.', 'End with a respectful call to action.'], focus: ['persuasive claim', 'evidence', 'formal tone'] },
+  { form: 'Compare and contrast', title: 'Two things with more in common than expected', prompt: 'Compare two activities, places, characters, or objects. Explain one similarity and one important difference.', requirements: ['Write 6–8 sentences.', 'Include at least one similarity and one difference.', 'Use transition words such as both, however, or unlike.', 'Finish with which one you prefer or what the comparison shows.'], focus: ['comparison', 'transitions', 'sentence structure'] },
+  { form: 'Reflection', title: 'A lesson from a challenge', prompt: 'Reflect on a challenge you faced and explain what it taught you.', requirements: ['Write 6–8 sentences.', 'Describe the challenge without naming private information.', 'Explain how you responded.', 'End with a lesson or next step.'], focus: ['reflection', 'clear details', 'complete sentences'] }
+];
 
 let state = { mode: null, questions: [], index: 0, answers: [], level: 'Not measured yet', chatMessages: [] };
 let speechRecognition = null;
 const $ = (selector) => document.querySelector(selector);
-const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:3000' : '';
+const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:3000' : (window.VOCAB_API_BASE || '');
 function errorMessage(data, fallback) { return data?.error && typeof data.error === 'object' ? data.error.message : (data?.error || fallback); }
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[character]);
 const icon = (name) => `<span class="material-symbols-rounded" aria-hidden="true">${name}</span>`;
@@ -154,6 +182,10 @@ function setProgressPie(pieId, labelId, score, ariaLabel) {
 
 async function refreshStatus() {
   $('#ai-status').textContent = 'Checking assistant status…';
+  if (!API_BASE && window.location.hostname.endsWith('github.io')) {
+    $('#ai-status').textContent = 'AI needs the Vercel API server';
+    return;
+  }
   try {
     const response = await fetch(`${API_BASE}/api/health`);
     const data = await response.json();
@@ -186,11 +218,19 @@ function finishQuestionSet() {
   if (state.mode === 'reading-level') {
     const progress = window.progressStore.loadProgress();
     const weakSkills = { ...(progress.weakSkills || {}) };
-    state.questions.forEach((question, index) => { if (state.answers[index] !== question.answer) { const skill = question.skill || 'Reading'; weakSkills[skill] = (weakSkills[skill] || 0) + 1; } });
+    const skillTotals = {};
+    state.questions.forEach((question, index) => {
+      const skill = question.skill || 'Reading';
+      skillTotals[skill] ||= { correct: 0, total: 0 };
+      skillTotals[skill].total += 1;
+      if (state.answers[index] === question.answer) skillTotals[skill].correct += 1;
+      else weakSkills[skill] = (weakSkills[skill] || 0) + 1;
+    });
+    const skillScores = Object.fromEntries(Object.entries(skillTotals).map(([skill, result]) => [skill, Math.round((result.correct / result.total) * 100)]));
     const level = levelFor(score);
-    window.progressStore.saveProgress({ sessions: progress.sessions + 1, latestLevel: level, assessmentScore: score, refinedScore: score, readingScore: score, weakSkills });
+    window.progressStore.saveProgress({ sessions: progress.sessions + 1, latestLevel: level, assessmentScore: score, refinedScore: score, readingScore: skillScores.Reading ?? score, skillScores, selfLearningLesson: 0, selfLearningTestScores: [], weakSkills });
     renderProgress();
-    showReadingLevelResult(level, score);
+    showReadingLevelResult(level, score, skillScores);
     return;
   }
   if (state.mode === 'initial') {
@@ -209,31 +249,18 @@ function finishQuestionSet() {
 }
 
 async function startReadingLevelCheck() {
-  state = { mode: 'reading-level', questions: [], index: 0, answers: [], level: 'Not measured yet', chatMessages: [], passage: '' };
-  openWorkspace('Reading level check', 'Find your starting level');
-  $('#question-count').textContent = 'Preparing…';
-  $('#workspace-content').innerHTML = '<div class="result"><h3>Preparing six reading questions.</h3><p>The local assistant is making a short passage and questions for you.</p></div>';
-  try {
-    const response = await fetch(`${API_BASE}/api/practice`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ level: 'Not measured yet', type: 'reading', weakSkills: {} }), signal: AbortSignal.timeout(50000) });
-    const data = await response.json();
-    if (!response.ok) throw new Error(errorMessage(data, 'The reading check is unavailable right now.'));
-    state.questions = normalizePracticeQuestions(data);
-    state.passage = data.passage || '';
-    state.index = 0;
-    state.answers = [];
-    renderQuestion();
-  } catch (error) {
-    $('#question-count').textContent = 'Needs attention';
-    $('#workspace-content').innerHTML = `<div class="result"><h3>Reading check unavailable.</h3><p>${escapeHtml(error.message)}</p><button class="primary" id="retry-reading-check">Try again ${icon('refresh')}</button></div>`;
-    $('#retry-reading-check').addEventListener('click', startReadingLevelCheck);
-  }
+  state = { mode: 'reading-level', questions: assessmentQuestions, index: 0, answers: [], level: 'Not measured yet', chatMessages: [], passage: 'Jordan noticed that the library was quieter than usual. Instead of rushing, Jordan made a short plan, looked up two unfamiliar words, and asked for help with the hardest paragraph. By the end, the chapter felt less confusing.' };
+  openWorkspace('Reading check', 'Find your starting level');
+  $('#question-count').textContent = `1 / ${assessmentQuestions.length}`;
+  renderQuestion();
 }
 
-function showReadingLevelResult(level, score) {
+function showReadingLevelResult(level, score, skillScores = {}) {
   openWorkspace('Reading level check', 'Your starting point');
   $('#question-count').textContent = `${score}%`;
-  $('#workspace-content').innerHTML = `<div class="result"><h3>${escapeHtml(level)}</h3><p>You scored ${score}% on the six-question reading check. This is a starting estimate, not a permanent label.</p>${scoreFeedbackMarkup(score)}<button class="primary" id="open-level-practice">Open practice ${icon('arrow_forward')}</button></div>`;
-  $('#open-level-practice').addEventListener('click', () => startAiPractice('mixed'));
+  const skillRows = Object.entries(skillScores).map(([skill, value]) => `<div class="skill-score-row"><span>${escapeHtml(skill)}</span><strong>${value}%</strong></div>`).join('');
+  $('#workspace-content').innerHTML = `<div class="result"><h3>${escapeHtml(level)}</h3><p>You completed the reading check. These results will shape your Self Learning course.</p>${scoreFeedbackMarkup(score)}<div class="skill-score-list">${skillRows}</div><button class="primary" id="open-level-course">Open Self Learning course ${icon('arrow_forward')}</button></div>`;
+  $('#open-level-course').addEventListener('click', () => showPage('self-learning'));
 }
 
 function showPath(level, score) { openWorkspace('Assessment result', 'Estimated level'); $('#question-count').textContent = 'Complete'; $('#workspace-content').innerHTML = `<div class="result"><h3>${level}</h3><p>Focused assessment score: ${score}%.</p>${scoreFeedbackMarkup(score)}<div class="action-row"><span class="small-note">Generated practice contains six multiple-choice questions.</span><button class="primary" id="open-guide">Open practice ${icon('arrow_forward')}</button></div></div>`; $('#open-guide').addEventListener('click', () => startAiPractice('mixed')); }
@@ -350,7 +377,15 @@ function renderVocabularyQuestion() {
   let selected = null;
   document.querySelectorAll('[data-vocab-choice]').forEach((button) => button.addEventListener('click', () => { document.querySelectorAll('[data-vocab-choice]').forEach((choice) => choice.classList.remove('selected')); button.classList.add('selected'); selected = Number(button.dataset.vocabChoice); $('#next-vocab').disabled = false; }));
   $('#back-to-path').addEventListener('click', showVocabularyPage);
-  $('#next-vocab').addEventListener('click', () => { state.vocabAnswers.push(selected); if (state.vocabQuestionIndex < state.vocabQuestions.length - 1) { state.vocabQuestionIndex += 1; window.progressStore.saveProgress({ currentVocabLesson: state.vocabLessonIndex, currentVocabQuestion: state.vocabQuestionIndex }); renderVocabularyQuestion(); } else { finishVocabularyActivity(); } });
+  $('#next-vocab').addEventListener('click', () => {
+    if (selected === null || state.vocabAnswers.length !== state.vocabQuestionIndex) return;
+    state.vocabAnswers.push(selected);
+    if (state.vocabQuestionIndex < state.vocabQuestions.length - 1) {
+      state.vocabQuestionIndex += 1;
+      window.progressStore.saveProgress({ currentVocabLesson: state.vocabLessonIndex, currentVocabQuestion: state.vocabQuestionIndex });
+      renderVocabularyQuestion();
+    } else finishVocabularyActivity();
+  });
 }
 
 function openVocabularyCheckpoint(checkpointIndex) {
@@ -369,6 +404,9 @@ function openVocabularyCheckpoint(checkpointIndex) {
 }
 
 function finishVocabularyActivity() {
+  if (!Array.isArray(state.vocabQuestions) || !state.vocabQuestions.length || state.vocabAnswers.length !== state.vocabQuestions.length || state.vocabAnswers.some((answer) => !Number.isInteger(answer) || answer < 0)) {
+    return showWorkspaceError('This lesson is not complete yet. Answer each question before finishing it.');
+  }
   const progress = window.progressStore.loadProgress();
   const correctAnswers = state.vocabAnswers.reduce((total, answer, index) => total + (answer === state.vocabQuestions[index].answer ? 1 : 0), 0);
   const score = Math.round((correctAnswers / state.vocabQuestions.length) * 100);
@@ -508,7 +546,9 @@ function finishAiPractice() {
   const weakSkills = { ...(progress.weakSkills || {}) };
   state.questions.forEach((question, index) => { if (state.answers[index] !== question.answer) { const skill = question.skill || state.practiceType || 'General English'; weakSkills[skill] = (weakSkills[skill] || 0) + 1; } });
   const mistakes = state.questions.map((question, index) => state.answers[index] !== question.answer ? { type: state.practiceType === 'test' ? 'AI test' : state.practiceType, question: question.prompt, wrong: question.choices[state.answers[index]] || 'No answer', right: question.choices[question.answer] } : null).filter(Boolean);
-  const changes = state.practiceType === 'vocabulary' ? { vocabularyScore: score, weakSkills, mistakes: [...(progress.mistakes || []), ...mistakes].slice(-40) } : state.practiceType === 'reading' ? { readingScore: score, weakSkills, mistakes: [...(progress.mistakes || []), ...mistakes].slice(-40) } : state.practiceType === 'test' ? { assessmentScore: score, latestLevel: levelFor(score), sessions: progress.sessions + 1, weakSkills, mistakes: [...(progress.mistakes || []), ...mistakes].slice(-40), testScores: [...(progress.testScores || []), makeTestRecord(score, 'AI test')] } : { weakSkills };
+  const selfLearningTestScores = [...(progress.selfLearningTestScores || [])];
+  if (state.practiceType === 'test' && state.selfLearningTestNumber) selfLearningTestScores[state.selfLearningTestNumber - 1] = score;
+  const changes = state.practiceType === 'vocabulary' ? { vocabularyScore: score, weakSkills, mistakes: [...(progress.mistakes || []), ...mistakes].slice(-40) } : state.practiceType === 'reading' ? { readingScore: score, weakSkills, mistakes: [...(progress.mistakes || []), ...mistakes].slice(-40) } : state.practiceType === 'test' ? { assessmentScore: score, latestLevel: levelFor(score), sessions: progress.sessions + 1, weakSkills, mistakes: [...(progress.mistakes || []), ...mistakes].slice(-40), testScores: [...(progress.testScores || []), makeTestRecord(score, state.selfLearningTestNumber ? `Self Learning test ${state.selfLearningTestNumber}` : 'AI test')], ...(state.selfLearningTestNumber ? { selfLearningTestScores } : {}) } : { weakSkills };
   window.progressStore.saveProgress(changes);
   renderProgress();
   openWorkspace('Practice result', 'Score');
@@ -520,13 +560,110 @@ function finishAiPractice() {
   $('#review-button').addEventListener('click', () => { state.chatContext = `The student just completed a connected six-question ${state.practiceType || 'personal'} practice. Here is the review:\n${review}\nHelp the student notice patterns and choose what to practice next.`; openChat(); });
   $('#again-button').addEventListener('click', () => startAiPractice(state.practiceType));
 }
+
+function showWritingPage() {
+  openWorkspace('Writing', 'Writing studio');
+  $('#question-count').textContent = `${writingLessons.length} lessons`;
+  $('#workspace-content').innerHTML = `<div class="writing-intro"><div><p class="muted">Choose a form, follow the requirements, and write one focused paragraph. When you are ready, the AI coach will check your draft for spelling, sentence structure, grammar, punctuation, clarity, organization, and the lesson focus.</p></div><span class="writing-intro-icon material-symbols-rounded" aria-hidden="true">edit_note</span></div><div class="writing-lesson-grid">${writingLessons.map((lesson, index) => `<button class="writing-lesson-card" data-writing-lesson="${index}"><span class="card-number">LESSON ${index + 1} · ${escapeHtml(lesson.form.toUpperCase())}</span><h3>${escapeHtml(lesson.title)}</h3><p>${escapeHtml(lesson.focus.join(' · '))}</p><span class="writing-open">Start writing ${icon('arrow_forward')}</span></button>`).join('')}</div>`;
+  document.querySelectorAll('[data-writing-lesson]').forEach((button) => button.addEventListener('click', () => openWritingLesson(Number(button.dataset.writingLesson))));
+}
+
+function openWritingLesson(index) {
+  const lesson = writingLessons[index];
+  if (!lesson) return showWritingPage();
+  state.writingLessonIndex = index;
+  state.mode = 'writing';
+  openWorkspace(`Writing · ${lesson.form}`, lesson.title);
+  $('#question-count').textContent = `Lesson ${index + 1} of ${writingLessons.length}`;
+  $('#workspace-content').innerHTML = `<div class="writing-lesson"><div class="writing-prompt"><span class="writing-form-label">${escapeHtml(lesson.form)}</span><h3>${escapeHtml(lesson.prompt)}</h3><h4>Requirements</h4><ul>${lesson.requirements.map((requirement) => `<li>${escapeHtml(requirement)}</li>`).join('')}</ul><p class="small-note"><strong>Focus:</strong> ${escapeHtml(lesson.focus.join(' · '))}</p></div><div class="writing-editor"><div class="writing-editor-heading"><label for="writing-draft">Your paragraph</label><span id="writing-word-count">0 words</span></div><textarea id="writing-draft" rows="12" placeholder="Start with a clear first sentence…"></textarea><div class="action-row"><button class="secondary" id="back-to-writing">All writing lessons</button><button class="primary" id="check-writing">Check my writing ${icon('auto_awesome')}</button></div><p class="small-note" id="writing-status">Write at least a few sentences so the coach has enough to review.</p></div><div id="writing-feedback"></div></div>`;
+  const draft = $('#writing-draft');
+  draft.addEventListener('input', () => { $('#writing-word-count').textContent = `${draft.value.trim() ? draft.value.trim().split(/\s+/).length : 0} words`; });
+  $('#back-to-writing').addEventListener('click', showWritingPage);
+  $('#check-writing').addEventListener('click', () => reviewWritingDraft(lesson));
+  draft.focus();
+}
+
+async function reviewWritingDraft(lesson) {
+  const draft = $('#writing-draft');
+  const button = $('#check-writing');
+  const status = $('#writing-status');
+  const feedback = $('#writing-feedback');
+  const writing = draft.value.trim();
+  if (writing.split(/\s+/).filter(Boolean).length < 5) { status.textContent = 'Add a few more sentences before checking your writing.'; draft.focus(); return; }
+  button.disabled = true;
+  status.textContent = 'The AI coach is reading your paragraph…';
+  feedback.innerHTML = '';
+  try {
+    const response = await fetch(`${API_BASE}/api/writing-review`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ writing, lesson, focus: lesson.focus }), signal: AbortSignal.timeout(60000) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(errorMessage(data, 'The writing coach is unavailable right now.'));
+    const requirements = (data.requirements || []).map((item) => `<li class="${item.met ? 'requirement-met' : 'requirement-missed'}"><span class="material-symbols-rounded" aria-hidden="true">${item.met ? 'check_circle' : 'radio_button_unchecked'}</span><div><strong>${escapeHtml(item.item)}</strong><p>${escapeHtml(item.note)}</p></div></li>`).join('');
+    const issues = data.issues?.length ? data.issues.map((issue) => `<li><span class="issue-type">${escapeHtml(issue.type)}</span>${issue.excerpt ? `<em>“${escapeHtml(issue.excerpt)}”</em> ` : ''}${escapeHtml(issue.suggestion)}</li>`).join('') : '<li class="no-issues">No major issues found in these categories. Nice editing!</li>';
+    const strengths = data.strengths?.length ? `<h4>What is working</h4><ul>${data.strengths.map((strength) => `<li>${escapeHtml(strength)}</li>`).join('')}</ul>` : '';
+    const aiCheck = data.aiFlag ? `<div class="ai-flag warning"><strong>AI-writing signal: ${escapeHtml(data.aiConfidence)} confidence</strong><p>This is not proof that AI was used. The coach noticed: ${(data.aiReasons || []).map(escapeHtml).join('; ') || 'a possible style mismatch'}. Revise in your own words and be ready to explain your ideas.</p></div>` : '<div class="ai-flag clear"><strong>No strong AI-writing signal</strong><p>This check cannot prove authorship, but your paragraph does not show several common warning signs.</p></div>';
+    feedback.innerHTML = `<div class="writing-feedback result"><div class="writing-score"><div class="writing-score-ring" style="--writing-score:${Number(data.score) || 0}%"><strong>${Number(data.score) || 0}</strong><span>/ 100</span></div><div><h3>Coach feedback</h3><p>${escapeHtml(data.overall)}</p></div></div>${aiCheck}<div class="writing-feedback-grid"><div><h4>Requirements</h4><ul class="requirement-list">${requirements || '<li>Review the requirements above as you revise.</li>'}</ul></div><div><h4>Things to improve</h4><ul class="issue-list">${issues}</ul></div></div>${strengths}<div class="next-step"><strong>Next step:</strong> ${escapeHtml(data.nextStep)}</div></div>`;
+    const progress = window.progressStore.loadProgress();
+    window.progressStore.saveProgress({ writingCompleted: (progress.writingCompleted || 0) + 1, writingBestScore: Math.max(progress.writingBestScore || 0, Number(data.score) || 0) });
+    status.textContent = 'Review complete. Revise one or two suggestions, then check again.';
+    feedback.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (error) {
+    feedback.innerHTML = `<div class="result"><h3>Feedback unavailable</h3><p>${escapeHtml(error.message)}</p><p class="small-note">Check that the server is running and try again.</p></div>`;
+    status.textContent = 'You can try the check again when the coach is ready.';
+  } finally { button.disabled = false; }
+}
+
+function getSelfLearningCourse() {
+  const scores = window.progressStore.loadProgress().skillScores || {};
+  const order = ['Vocabulary', 'Reading', 'ELA', 'Writing'].sort((a, b) => (scores[a] ?? 100) - (scores[b] ?? 100));
+  return order.flatMap((skill) => selfLearningLessons.filter((lesson) => lesson.skill === skill).slice(0, 5));
+}
+
+function showSelfLearningPage() {
+  const progress = window.progressStore.loadProgress();
+  const scores = progress.skillScores || {};
+  openWorkspace('Self Learning', 'Your improvement course');
+  $('#question-count').textContent = scores && Object.keys(scores).length ? '20 lessons · tests at 10 and 20' : 'Start with the reading check';
+  if (!Object.keys(scores).length) {
+    $('#workspace-content').innerHTML = `<div class="result self-learning-empty"><h3>Finish the reading check to unlock the Self Learning course.</h3></div>`;
+    return;
+  }
+  const course = getSelfLearningCourse();
+  const current = Math.min(progress.selfLearningLesson || 0, course.length);
+  const scoreRows = ['Vocabulary', 'Reading', 'ELA', 'Writing'].map((skill) => `<div class="course-score"><span>${skill}</span><strong>${scores[skill] ?? '—'}%</strong></div>`).join('');
+  const nodes = Array.from({ length: 22 }, (_, nodeIndex) => {
+    if (nodeIndex === 10 || nodeIndex === 21) { const testNumber = nodeIndex === 10 ? 1 : 2; const requiredLessons = testNumber * 10; const isReady = current >= requiredLessons; return `<div class="course-test-node"><span class="course-node-number">TEST</span><strong>${testNumber === 1 ? 'Checkpoint 1' : 'Final test'}</strong><small>${isReady ? 'Complete the last 10 lessons' : `Complete ${requiredLessons - current} more lesson${requiredLessons - current === 1 ? '' : 's'} first`}</small><button class="secondary" data-course-test="${testNumber}" ${isReady ? '' : 'disabled'}>${(testNumber === 1 ? progress.selfLearningTestScores?.[0] : progress.selfLearningTestScores?.[1]) != null ? 'Retake test' : 'Take test'} ${icon('arrow_forward')}</button></div>`; }
+    const lessonIndex = nodeIndex > 10 ? nodeIndex - 1 : nodeIndex;
+    const lesson = course[lessonIndex];
+    const done = lessonIndex < current;
+    return `<button class="course-lesson-node ${done ? 'complete' : ''} ${lessonIndex === current ? 'current' : ''}" data-course-lesson="${lessonIndex}"><span class="course-node-number">${lesson.number}</span><strong>${escapeHtml(lesson.title)}</strong><small>${escapeHtml(lesson.focus)} · ${done ? 'complete' : lessonIndex === current ? 'next up' : 'up next'}</small></button>`;
+  }).join('');
+  $('#workspace-content').innerHTML = `<div class="self-learning-summary"><div><p class="muted">Your lowest-scoring areas are placed first. Work through 10 lessons, then take a checkpoint test.</p><div class="course-score-list">${scoreRows}</div></div><span class="self-learning-star" aria-hidden="true">★</span></div><div class="course-path">${nodes}</div>`;
+  document.querySelectorAll('[data-course-lesson]').forEach((button) => button.addEventListener('click', () => openSelfLearningLesson(Number(button.dataset.courseLesson))));
+  document.querySelectorAll('[data-course-test]').forEach((button) => button.addEventListener('click', () => { state.selfLearningTestNumber = Number(button.dataset.courseTest); startAiPractice('test'); }));
+}
+
+function openSelfLearningLesson(index) {
+  const course = getSelfLearningCourse();
+  const lesson = course[index];
+  if (!lesson) return showSelfLearningPage();
+  const progress = window.progressStore.loadProgress();
+  openWorkspace(`Self Learning · ${lesson.skill}`, `Lesson ${index + 1}`);
+  $('#question-count').textContent = `${index + 1} / ${course.length}`;
+  $('#workspace-content').innerHTML = `<div class="course-lesson-view"><span class="writing-form-label">${escapeHtml(lesson.skill)}</span><h3>${escapeHtml(lesson.title)}</h3><p>Today’s focus is <strong>${escapeHtml(lesson.focus)}</strong>.</p><div class="retro-note"><strong>Try this:</strong><p>Spend 10 minutes practicing this skill. Read one short paragraph, write a few sentences, or make examples that use today’s focus.</p></div><div class="action-row"><button class="secondary" id="back-to-course">Back to course</button><button class="primary" id="complete-course-lesson">Mark lesson complete ${icon('check')}</button></div><p class="small-note">Your course progress is saved on this device.</p></div>`;
+  $('#back-to-course').addEventListener('click', showSelfLearningPage);
+  $('#complete-course-lesson').addEventListener('click', () => {
+    window.progressStore.saveProgress({ selfLearningLesson: Math.max(progress.selfLearningLesson || 0, index + 1), sessions: progress.sessions + 1 });
+    showSelfLearningPage();
+  });
+}
+
 function showPracticePage() {
   const progress = window.progressStore.loadProgress();
   openWorkspace('Practice', 'Skill check');
   $('#question-count').textContent = 'Six questions';
   const focus = Object.entries(progress.weakSkills || {}).sort((a, b) => b[1] - a[1])[0]?.[0];
   $('#workspace-content').innerHTML = `<div class="result"><h3>Practice test</h3><p>Six different questions will check vocabulary, reading, spelling, and grammar. ${focus ? `Recent mistakes will give extra practice to ${focus}.` : ''}</p><button class="primary" id="generate-test">Generate test ${icon('arrow_forward')}</button></div>`;
-  $('#generate-test').addEventListener('click', () => startAiPractice('test'));
+  $('#generate-test').addEventListener('click', () => { state.selfLearningTestNumber = 0; startAiPractice('test'); });
 }
 function showProgressPage() {
   const progress = window.progressStore.loadProgress();
@@ -682,8 +819,10 @@ function showPage(page) {
   document.querySelectorAll('.top-tab').forEach((button) => button.classList.toggle('active', button.dataset.page === page));
   if (page === 'home') { $('#home-content').classList.remove('hidden'); $('#workspace').classList.add('hidden'); return; }
   $('#home-content').classList.add('hidden');
+  if (page === 'self-learning') return showSelfLearningPage();
   if (page === 'vocabulary') return showVocabularyPage();
   if (page === 'reading') return showReadingPage();
+  if (page === 'writing') return showWritingPage();
   if (page === 'practice') return showPracticePage();
   if (page === 'questions') return openChat();
   if (page === 'progress') return showProgressPage();

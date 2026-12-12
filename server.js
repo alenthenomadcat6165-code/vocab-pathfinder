@@ -2,7 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
-const { askAI, checkAI, createPractice } = require('./ai-client');
+const { askAI, checkAI, createPractice, reviewWriting } = require('./ai-client');
 
 const PORT = Number(process.env.PORT || 3000);
 const publicDir = path.join(__dirname, 'public');
@@ -88,6 +88,20 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       const status = error.code === 'OPENAI_QUOTA_EXCEEDED' ? 429 : (error.code?.startsWith('KEYGEN_') || error.code === 'OPENAI_KEY_INVALID' ? 503 : 500);
       return sendError(res, status, error, 'The AI could not create practice.');
+    }
+  }
+
+  if (req.method === 'POST' && requestUrl.pathname === '/api/writing-review') {
+    try {
+      const body = JSON.parse(await readBody(req));
+      if (!body.writing || typeof body.writing !== 'string' || body.writing.trim().length < 20) {
+        return sendJson(res, 400, { error: 'Write at least a few sentences before asking for feedback.' });
+      }
+      const review = await reviewWriting({ writing: body.writing, lesson: body.lesson || {}, focus: body.focus || [] });
+      return sendJson(res, 200, review);
+    } catch (error) {
+      const status = error.code === 'OPENAI_QUOTA_EXCEEDED' ? 429 : (error.code?.startsWith('KEYGEN_') || error.code === 'OPENAI_KEY_INVALID' ? 503 : 500);
+      return sendError(res, status, error, 'The writing coach could not answer.');
     }
   }
 

@@ -1,4 +1,4 @@
-const { askAI, checkAI, createPractice } = require('../ai-client');
+const { askAI, checkAI, createPractice, reviewWriting } = require('../ai-client');
 
 function sendJson(res, status, data) {
   res.status(status).json(data);
@@ -29,6 +29,16 @@ module.exports = async (req, res) => {
     if (req.method === 'POST' && route === '/api/practice') {
       if (!body.level || !body.type) return sendJson(res, 400, { error: 'A level and practice type are needed.' });
       return sendJson(res, 200, await createPractice({ level: String(body.level), type: String(body.type), weakSkills: body.weakSkills || {} }));
+    }
+    if (req.method === 'POST' && route === '/api/writing-review') {
+      if (!body.writing || typeof body.writing !== 'string' || body.writing.trim().length < 20) {
+        return sendJson(res, 400, { error: 'Write at least a few sentences before asking for feedback.' });
+      }
+      return sendJson(res, 200, await reviewWriting({
+        writing: body.writing,
+        lesson: body.lesson || {},
+        focus: body.focus || []
+      }));
     }
     return sendJson(res, 404, { error: 'Not found.' });
   } catch (error) {

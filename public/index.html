@@ -14,8 +14,10 @@
       <a class="brand" href="#top"><span class="material-symbols-rounded brand-icon" aria-hidden="true">menu_book</span>Vocab Pathfinder</a>
       <nav class="top-tabs" aria-label="Practice sections">
         <button class="top-tab active" data-page="home">Home</button>
+        <button class="top-tab" data-page="self-learning">Self Learning</button>
         <button class="top-tab" data-page="vocabulary">Vocabulary</button>
         <button class="top-tab" data-page="reading">Reading</button>
+        <button class="top-tab" data-page="writing">Writing</button>
         <button class="top-tab" data-page="practice">Practice</button>
         <button class="top-tab" data-page="questions">Questions</button>
         <button class="top-tab" data-page="progress">Progress</button>
@@ -45,7 +47,7 @@
           <div class="skill-list"><div><span>Vocabulary</span><b id="vocab-score">Not started</b></div><div><span>Reading</span><b id="reading-score">Not started</b></div><div><span>Assessment</span><b id="path-score">Not assessed</b></div></div>
           <button class="secondary progress-action" id="open-test-scores">Test scores <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button>
         </article>
-        <article class="panel why-panel"><p class="eyebrow">Start here</p><h2>Reading level check</h2><p>Answer six short questions about a reading passage. Your result is an estimate that helps choose practice.</p><button class="primary" id="start-reading-check">Start reading check <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button></article>
+        <article class="panel why-panel"><p class="eyebrow">Start here</p><h2>Reading check</h2><button class="primary" id="start-reading-check">Start reading check <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button></article>
       </section>
 
       </div>
@@ -68,6 +70,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
-    <script src="cloud.js?v=957e512"></script><script src="storage.js"></script><script src="app.js"></script>
+    <script>window.VOCAB_API_BASE = '';</script>
+    <script src="cloud.js?v=957e512"></script><script src="storage.js?v=writing-lesson-fix-1"></script><script src="app.js?v=writing-lesson-fix-2"></script>
   </body>
 </html>
