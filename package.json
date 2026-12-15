@@ -4,6 +4,6 @@
   "private": true,
   "description": "A gentle, personalized vocabulary and reading practice app.",
   "scripts": {
-    "start": "node server.js"
+    "start": "node dev-server.js"
   }
 }
