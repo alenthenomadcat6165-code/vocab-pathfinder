@@ -17,7 +17,7 @@ const refinedQuestions = [
   { skill: 'ELA', prompt: 'Which sentence uses “their” correctly?', choices: ['Their going home.', 'The students packed their books.', 'I like their.', 'Put it over their.'], answer: 1 },
   { skill: 'Vocabulary', prompt: 'A “generous” person is likely to…', choices: ['Share with others', 'Avoid all people', 'Lose things often', 'Speak only loudly'], answer: 0 }
 ];
-const assessmentQuestions = [
+const rawAssessmentQuestions = [
   ...initialQuestions.map((question) => ({ ...question, skill: question.skill === 'Grammar' || question.skill === 'Spelling' ? 'ELA' : question.skill })),
   ...refinedQuestions,
   { skill: 'Writing', prompt: 'Which opening best starts an opinion paragraph about school lunch?', choices: ['School lunch should include more fresh fruit because it gives students a healthy choice.', 'I had lunch yesterday and it was Tuesday.', 'Fruit is a thing that can be red or green.', 'Lunch is lunch and there is nothing else to say.'], answer: 0 },
@@ -26,6 +26,24 @@ const assessmentQuestions = [
   { skill: 'Writing', prompt: 'Which sentence is the strongest conclusion for a paragraph about practicing?', choices: ['That is why steady practice can help a person improve.', 'Practice is a word with eight letters.', 'I started this paragraph with a sentence.', 'Things happen sometimes.'], answer: 0 },
   { skill: 'Writing', prompt: 'Which revision makes this sentence clearer: “The dog saw the boy and he ran.”', choices: ['The dog saw the boy, and he ran.', 'The dog saw the boy, so the dog ran toward him.', 'The dog saw the boy and ran.', 'The boy and the dog saw him.'], answer: 1 }
 ];
+function balanceQuestionSet(questions) {
+  const groups = new Map();
+  questions.forEach((question) => { if (!groups.has(question.skill)) groups.set(question.skill, []); groups.get(question.skill).push(question); });
+  const mixed = [];
+  while (groups.size) {
+    for (const [skill, group] of groups) {
+      mixed.push(group.shift());
+      if (!group.length) groups.delete(skill);
+    }
+  }
+  const answerPositions = [2, 0, 3, 1, 0, 3, 1, 2, 1, 3, 2, 0];
+  return mixed.map((question, index) => {
+    const target = answerPositions[index % answerPositions.length];
+    const shift = (target - question.answer + question.choices.length) % question.choices.length;
+    return { ...question, choices: question.choices.slice(shift).concat(question.choices.slice(0, shift)), answer: target };
+  });
+}
+const assessmentQuestions = balanceQuestionSet(rawAssessmentQuestions);
 const selfLearningLessons = Array.from({ length: 20 }, (_, index) => {
   const skill = ['Vocabulary', 'Reading', 'ELA', 'Writing'][index % 4];
   const focuses = {

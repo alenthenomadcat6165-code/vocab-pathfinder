@@ -163,19 +163,34 @@ async function createPractice({ level, type, weakSkills = {} }) {
         explanation: String(question.explanation || 'Nice effort. Review the answer and try the next one.')
       }));
       if (practice.questions.some((question) => question.choices.length !== 4 || question.answer < 0 || question.answer > 3)) throw new Error('incomplete question');
-      practice.questions = practice.questions.map((question, index) => {
-        const shift = (index + 1) % question.choices.length;
-        return { ...question, choices: question.choices.slice(shift).concat(question.choices.slice(0, shift)), answer: (question.answer - shift + question.choices.length) % question.choices.length };
-      });
+      practice.questions = balancePracticeQuestions(practice.questions);
       return { title: String(practice.title || 'Your next practice'), passage: String(practice.passage || ''), questions: practice.questions, model: OPENAI_MODEL };
     } catch (error) {
       lastError = error;
     }
   }
-  if (!lastError?.code?.startsWith('KEYGEN_') && lastError?.code !== 'OPENAI_KEY_INVALID') return { title: 'Practice set', passage: type === 'reading' ? 'Maya found a small notebook beneath a bench at the library. She read the name on the first page and carried the notebook to the front desk. The librarian thanked Maya and placed it in a safe drawer. Maya felt glad that a careful choice had helped someone find a lost belonging.' : '', questions: fallbackPractice(weakSkills, type).map((question, index) => { const shift = (index + 1) % question.choices.length; return { ...question, choices: question.choices.slice(shift).concat(question.choices.slice(0, shift)), answer: (question.answer - shift + question.choices.length) % question.choices.length }; }), model: OPENAI_MODEL, fallback: true };
+  if (!lastError?.code?.startsWith('KEYGEN_') && lastError?.code !== 'OPENAI_KEY_INVALID') return { title: 'Practice set', passage: type === 'reading' ? 'Maya found a small notebook beneath a bench at the library. She read the name on the first page and carried the notebook to the front desk. The librarian thanked Maya and placed it in a safe drawer. Maya felt glad that a careful choice had helped someone find a lost belonging.' : '', questions: balancePracticeQuestions(fallbackPractice(weakSkills, type)), model: OPENAI_MODEL, fallback: true };
   const error = new Error(lastError.message);
   error.code = lastError?.code || 'AI_BAD_PRACTICE';
   throw error;
+}
+
+function balancePracticeQuestions(questions) {
+  const groups = new Map();
+  questions.forEach((question) => { const skill = question.skill || 'General English'; if (!groups.has(skill)) groups.set(skill, []); groups.get(skill).push(question); });
+  const mixed = [];
+  while (groups.size) {
+    for (const [skill, group] of groups) {
+      mixed.push(group.shift());
+      if (!group.length) groups.delete(skill);
+    }
+  }
+  const answerPositions = [2, 0, 3, 1, 0, 3, 1, 2, 1, 3, 2, 0];
+  return mixed.map((question, index) => {
+    const target = answerPositions[index % answerPositions.length];
+    const shift = (target - question.answer + question.choices.length) % question.choices.length;
+    return { ...question, choices: question.choices.slice(shift).concat(question.choices.slice(0, shift)), answer: target };
+  });
 }
 
 async function reviewWriting({ writing, lesson = {}, focus = [] }) {
